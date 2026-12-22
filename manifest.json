@@ -1,0 +1,11 @@
+{
+  "display_name": "长夜&机械之心插件",
+  "loading_order": 10,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "author": "Custom",
+  "version": "1.1.0-beta.1",
+  "auto_update": false
+}
