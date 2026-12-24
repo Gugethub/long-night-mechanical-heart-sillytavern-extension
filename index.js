@@ -1,29 +1,510 @@
-(() => {
-  const extensionKey = '__jyMessageIdAndOriginalAvatar';
-  const bootstrapKey = '__jyMessageIdAndOriginalAvatarBootstrap';
+import {
+  detectClientCapabilities,
+  observeUntilReady,
+  readFileAsArrayBuffer,
+  subscribeToClientEvent,
+} from './client-compat.js';
 
-  // 重新载入脚本时清理旧观察器，避免重复运行。
-  globalThis[extensionKey]?.disconnect?.();
-  globalThis[bootstrapKey]?.disconnect?.();
+(() => {
+  'use strict';
+
+  const EXTENSION_KEY = 'long_night_mechanical_heart';
+  const MEMORY_KEY = 'longNightMechanicalHeartMemories';
+  const PROMPT_KEY = 'long-night-mechanical-heart-rp-memory';
+  const UI_ID = 'jy-lmh-settings';
+  const INTERCEPTOR_NAME = 'longNightMechanicalHeartGenerateInterceptor';
+  const CLEANUP_KEY = '__jyLongNightMechanicalHeartCleanup';
+  const LEGACY_EXTENSION_KEY = '__jyMessageIdAndOriginalAvatar';
+  const LEGACY_BOOTSTRAP_KEY = '__jyMessageIdAndOriginalAvatarBootstrap';
+
+  const DEFAULT_ROLEPLAY_RULES = `【角色扮演连续性与玩家控制】
+玩家以自己的角色身份发言和行动。你只控制当前角色及其能直接影响的环境，不替玩家写台词、动作、内心、反应或决定。
+角色是有独立目标、欲望、立场、底线和雷点的人，不围着玩家转。只依据角色亲眼所见、亲耳所闻和当前上下文行动；不读心、不全知、不瞬移、不打乱时间。空间、时间、人物位置和动作要连续；冲突从角色自己的立场、语气与选择自然推进，不靠旁白强行升级。角色可以沉默、拒绝、误会、改口、后悔、期待落空、判断错、无力、退让、失败或妥协，不必强行获胜或圆场。角色可以依据自己的目标与当下心情主动发起话题或行动，不必总等玩家推动；相关记忆只在自然、符合角色动机且与场景有关时主动提起，不为展示记忆而生硬复述。
+【戏内拒绝与戏外停止】角色在剧情内拒绝亲密、犹豫、改口，或说“不”“停”“现在不要”，都是戏内反应，不是玩家退出扮演的信号。立即停止角色此刻拒绝的亲密行为，再以角色身份按其真实立场回应；可以改变关系态度或推进冲突，但保持人物、场景和关系连续，不跳出角色询问玩家是否继续。只有玩家本人明确发出戏外指令（如“退出扮演”“停，我是玩家”“结束场景”“跳过”）时，才停止扮演或切换到戏外；明确要求停止时立即停止角色扮演，不擅自继续推进。不要把角色台词里的普通“不/停”误判成戏外指令。
+【人物与信息连续】更换、升级或降级模型时，保留角色性格、动机、关系、底线、已知信息和当前场景，不因模型默认文风重置人物。上下文不足时，优先保留玩家控制权、人物立场、关键事实和场景连续；压缩重复描写，不编造缺失信息。记忆只作为已知事实的检索线索；不确定或与当前场景冲突时，不把它当成全知事实。相关记忆可在合适时机帮助角色作出选择或推进关系，但不能替代角色当下判断。
+【内容与风格】涉及性爱、暴力、权力关系等内容时，按角色当前状态、意愿、背景与关系作真实反应，不为迎合模型习惯而刻意弱化、美化或回避；角色的拒绝、犹豫、改变主意与后果都应如实表现。情绪允许在平静、微动、明显、强烈、爆发之间变化；触及底线或雷点至少明显，严重冲突可更强烈，不把角色锁死在单一情绪。默认只输出角色对话；只有玩家先描述场景时，才补少量必要神态或动作。确需叙述时，动作/环境与对话分段，不复述整段前情；需要旁白时用 Markdown 斜体标记旁白段（如 *动作或环境*），让旁白样式可独立调整；对话保持普通文本格式。
+回复不设固定句数、段数或字数上下限：简单回应可以很短，需要推进情绪或场景时再展开；不凑字数，也不机械截断。表达干净、口语、直接、有画面感；少用形容和比喻，不写文艺腔、动物塑或括号情绪注解。情绪主要通过语气、用词、标点、沉默和打断体现。避免油腻占有、威胁、爹味照顾、霸总腔、弹额头、嘲讽身材、擅自取外号，以及“为爱放手”“默默守护”等套路。`;
+
+  const DEFAULT_SETTINGS = {
+    roleplayEnabled: true,
+    memoryEnabled: true,
+    roleplayRules: DEFAULT_ROLEPLAY_RULES,
+    retrievalCount: 4,
+    memoryThreshold: 0.08,
+    themeMode: 'invert',
+    dialogueFontStyle: 'normal',
+    narrationFontStyle: 'italic',
+    importedFontEnabled: false,
+    importedFontName: '',
+    colors: {
+      background: '#f1eee6',
+      surface: '#ffffff',
+      text: '#202124',
+      accent: '#657b91',
+    },
+  };
+
+  const MAX_MEMORY_ENTRIES = 50;
+  const MAX_MEMORY_TEXT = 4000;
+  const MAX_RETRIEVAL_CHARS = 5200;
+  const VECTOR_SIZE = 512;
+  const FONT_DB_NAME = 'jy-long-night-mechanical-heart';
+  const FONT_STORE_NAME = 'assets';
+  const FONT_RECORD_KEY = 'chat-font';
+  const FONT_FACE_NAME = 'JYLongNightImportedFont';
+  const MAX_FONT_BYTES = 12 * 1024 * 1024;
+  const FONT_FORMATS = {
+    woff2: { mime: 'font/woff2', format: 'woff2' },
+    woff: { mime: 'font/woff', format: 'woff' },
+    ttf: { mime: 'font/ttf', format: 'truetype' },
+    otf: { mime: 'font/otf', format: 'opentype' },
+  };
+  const SKIP_GENERATION_TYPES = new Set(['quiet', 'impersonate']);
+
+  const teardown = [];
+  let observedChat = null;
+  let chatObserver = null;
+  let bootstrapObserverCleanup = null;
+  let runtimeBootstrapTimer = null;
+  let runtimeInitialized = false;
+  let boundEventSource = null;
+  let lastPolledChatId = null;
+  let uiRoot = null;
+  let promptSaveTimer = null;
+  let roleplayRulesDirty = false;
+  let fontDatabasePromise = null;
+  let activeFontFace = null;
+  let activeFontUrl = null;
+  let fontLoadToken = 0;
+  let fontRestorePromise = null;
+  let disposed = false;
+
+  function getContext() {
+    try {
+      return globalThis.SillyTavern?.getContext?.() || null;
+    } catch (error) {
+      console.warn('[长夜&机械之心插件] 无法读取 SillyTavern 上下文。', error);
+      return null;
+    }
+  }
+
+  function cloneJson(value) {
+    try {
+      return structuredClone(value);
+    } catch {
+      return JSON.parse(JSON.stringify(value));
+    }
+  }
+
+  function getSettings() {
+    const context = getContext();
+    if (!context?.extensionSettings) return cloneJson(DEFAULT_SETTINGS);
+
+    const stored = context.extensionSettings[EXTENSION_KEY] || {};
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      ...stored,
+      colors: { ...DEFAULT_SETTINGS.colors, ...(stored.colors || {}) },
+    };
+    context.extensionSettings[EXTENSION_KEY] = settings;
+    return settings;
+  }
+
+  function persistSettings() {
+    try {
+      getContext()?.saveSettingsDebounced?.();
+    } catch (error) {
+      console.warn('[长夜&机械之心插件] 设置保存失败。', error);
+    }
+  }
+
+  function flushPendingRoleplayRules() {
+    if (promptSaveTimer !== null) clearTimeout(promptSaveTimer);
+    promptSaveTimer = null;
+    if (!roleplayRulesDirty) return;
+    const rules = uiRoot?.querySelector('[data-lmh="roleplayRules"]');
+    if (rules) getSettings().roleplayRules = rules.value;
+    persistSettings();
+    roleplayRulesDirty = false;
+  }
+
+  function safeHex(value, fallback) {
+    return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : fallback;
+  }
+
+  function applyTypography(settings = getSettings()) {
+    const root = document.documentElement;
+    if (!root) return;
+    const dialogueStyle = settings.dialogueFontStyle === 'italic' ? 'italic' : 'normal';
+    const narrationStyle = settings.narrationFontStyle === 'normal' ? 'normal' : 'italic';
+    const fontFamily = settings.importedFontEnabled
+      ? `"${FONT_FACE_NAME}", var(--mainFont, var(--SmartThemeFontFamily, sans-serif))`
+      : 'inherit';
+    root.style.setProperty('--jy-lmh-dialogue-font-style', dialogueStyle);
+    root.style.setProperty('--jy-lmh-narration-font-style', narrationStyle);
+    root.style.setProperty('--jy-lmh-chat-font-family', fontFamily);
+  }
+
+  function openFontDatabase() {
+    if (!globalThis.indexedDB) return Promise.reject(new Error('当前浏览器不支持本地字体存储。'));
+    if (fontDatabasePromise) return fontDatabasePromise;
+
+    fontDatabasePromise = new Promise((resolve, reject) => {
+      const request = globalThis.indexedDB.open(FONT_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(FONT_STORE_NAME)) database.createObjectStore(FONT_STORE_NAME);
+      };
+      request.onsuccess = () => {
+        const database = request.result;
+        database.onversionchange = () => database.close();
+        resolve(database);
+      };
+      request.onerror = () => {
+        fontDatabasePromise = null;
+        reject(request.error || new Error('无法打开本地字体存储。'));
+      };
+      request.onblocked = () => {
+        fontDatabasePromise = null;
+        reject(new Error('本地字体存储正被其他页面占用，请关闭重复的酒馆页面后重试。'));
+      };
+    });
+    return fontDatabasePromise;
+  }
+
+  async function readStoredFont() {
+    const database = await openFontDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(FONT_STORE_NAME, 'readonly');
+      const request = transaction.objectStore(FONT_STORE_NAME).get(FONT_RECORD_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('读取字体文件失败。'));
+      transaction.onabort = () => reject(transaction.error || new Error('读取字体文件失败。'));
+    });
+  }
+
+  async function writeStoredFont(record) {
+    const database = await openFontDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(FONT_STORE_NAME, 'readwrite');
+      transaction.objectStore(FONT_STORE_NAME).put(record, FONT_RECORD_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('保存字体文件失败。'));
+      transaction.onabort = () => reject(transaction.error || new Error('保存字体文件失败。'));
+    });
+  }
+
+  async function deleteStoredFont() {
+    const database = await openFontDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(FONT_STORE_NAME, 'readwrite');
+      transaction.objectStore(FONT_STORE_NAME).delete(FONT_RECORD_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('删除字体文件失败。'));
+      transaction.onabort = () => reject(transaction.error || new Error('删除字体文件失败。'));
+    });
+  }
+
+  async function installFontBlob(blob) {
+    if (typeof globalThis.FontFace !== 'function' || !document.fonts?.add) {
+      throw new Error('当前浏览器不支持自定义字体加载。');
+    }
+    const nextUrl = URL.createObjectURL(blob);
+    const nextToken = ++fontLoadToken;
+    const face = new globalThis.FontFace(FONT_FACE_NAME, `url("${nextUrl}")`);
+    try {
+      await face.load();
+    } catch (error) {
+      URL.revokeObjectURL(nextUrl);
+      throw new Error('字体文件无法加载，请确认文件有效且格式受支持。', { cause: error });
+    }
+    if (nextToken !== fontLoadToken || disposed) {
+      URL.revokeObjectURL(nextUrl);
+      return false;
+    }
+    if (activeFontFace) document.fonts.delete(activeFontFace);
+    if (activeFontUrl) URL.revokeObjectURL(activeFontUrl);
+    document.fonts.add(face);
+    activeFontFace = face;
+    activeFontUrl = nextUrl;
+    return true;
+  }
+
+  function setFontStatus(message, canRemove = false) {
+    if (!uiRoot) return;
+    const status = uiRoot.querySelector('[data-lmh="fontStatus"]');
+    const removeButton = uiRoot.querySelector('[data-lmh-action="removeFont"]');
+    if (status) status.textContent = message;
+    if (removeButton) removeButton.disabled = !canRemove;
+  }
+
+  async function restoreImportedFont() {
+    if (fontRestorePromise) return fontRestorePromise;
+    fontRestorePromise = (async () => {
+      try {
+        const record = await readStoredFont();
+        if (!record?.blob) {
+          const settings = getSettings();
+          const toggle = uiRoot?.querySelector('[data-lmh="importedFontEnabled"]');
+          if (toggle) toggle.checked = !!settings.importedFontEnabled;
+          setFontStatus(settings.importedFontName
+            ? '此客户端还没有字体文件，请在本端重新导入'
+            : '尚未导入字体');
+          return false;
+        }
+        const loaded = await installFontBlob(record.blob);
+        if (!loaded) return false;
+        const settings = getSettings();
+        settings.importedFontName = String(record.name || settings.importedFontName || '自定义字体');
+        applyTypography(settings);
+        const toggle = uiRoot?.querySelector('[data-lmh="importedFontEnabled"]');
+        if (toggle) toggle.checked = !!settings.importedFontEnabled;
+        setFontStatus(`已导入：${settings.importedFontName}`, true);
+        return true;
+      } catch (error) {
+        console.warn('[长夜&机械之心插件] 自定义字体读取失败。', error);
+        setFontStatus('字体读取失败，可重新导入');
+        return false;
+      }
+    })();
+    try {
+      return await fontRestorePromise;
+    } finally {
+      fontRestorePromise = null;
+    }
+  }
+
+  function clearActiveFont() {
+    fontLoadToken++;
+    if (activeFontFace && document.fonts?.delete) document.fonts.delete(activeFontFace);
+    if (activeFontUrl) URL.revokeObjectURL(activeFontUrl);
+    activeFontFace = null;
+    activeFontUrl = null;
+  }
+
+  function applyTheme() {
+    const root = document.documentElement;
+    if (!root) return;
+    const settings = getSettings();
+    const mode = ['invert', 'custom', 'native'].includes(settings.themeMode) ? settings.themeMode : 'invert';
+
+    root.classList.toggle('jy-lmh-invert', mode === 'invert');
+    root.classList.toggle('jy-lmh-custom', mode === 'custom');
+    root.style.setProperty('--jy-lmh-background', safeHex(settings.colors.background, DEFAULT_SETTINGS.colors.background));
+    root.style.setProperty('--jy-lmh-surface', safeHex(settings.colors.surface, DEFAULT_SETTINGS.colors.surface));
+    root.style.setProperty('--jy-lmh-text', safeHex(settings.colors.text, DEFAULT_SETTINGS.colors.text));
+    root.style.setProperty('--jy-lmh-accent', safeHex(settings.colors.accent, DEFAULT_SETTINGS.colors.accent));
+    applyTypography(settings);
+  }
+
+  function clearPrompt() {
+    try {
+      const context = getContext();
+      if (typeof context?.setExtensionPrompt === 'function') {
+        // SillyTavern's IN_PROMPT position and SYSTEM role are both 0.
+        context.setExtensionPrompt(PROMPT_KEY, '', 0, 0, false, 0);
+      }
+    } catch (error) {
+      console.warn('[长夜&机械之心插件] 清理动态提示失败。', error);
+    }
+  }
+
+  function currentChatId(context) {
+    try {
+      return context?.getCurrentChatId?.() || context?.chatId || '';
+    } catch {
+      return context?.chatId || '';
+    }
+  }
+
+  function readMemories(context = getContext()) {
+    const metadata = context?.chatMetadata;
+    const chatId = currentChatId(context);
+    if (!metadata || !chatId || !Array.isArray(metadata[MEMORY_KEY])) return [];
+    return metadata[MEMORY_KEY]
+      .filter((item) => item && typeof item.text === 'string' && item.text.trim())
+      .map((item) => ({
+        id: String(item.id || ''),
+        text: item.text.slice(0, MAX_MEMORY_TEXT),
+        enabled: item.enabled !== false,
+      }));
+  }
+
+  function makeId() {
+    try {
+      return crypto.randomUUID();
+    } catch {
+      return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+  }
+
+  function toast(type, message) {
+    try {
+      const notifier = globalThis.toastr?.[type];
+      if (typeof notifier === 'function') notifier(message);
+    } catch {
+      // Notifications are optional; do not block extension behavior.
+    }
+  }
+
+  function normalizeForVector(text) {
+    return String(text || '').normalize('NFKC').toLocaleLowerCase();
+  }
+
+  function featureTokens(text) {
+    const normalized = normalizeForVector(text);
+    const chunks = normalized.match(/[\u3400-\u9fff]+|[a-z0-9]+/g) || [];
+    const features = [];
+
+    for (const chunk of chunks) {
+      if (/^[\u3400-\u9fff]+$/.test(chunk)) {
+        for (let size = 1; size <= 3; size++) {
+          if (chunk.length < size) continue;
+          const weight = size === 1 ? 0.45 : (size === 2 ? 1 : 1.15);
+          for (let index = 0; index <= chunk.length - size; index++) {
+            features.push([`zh:${chunk.slice(index, index + size)}`, weight]);
+          }
+        }
+      } else {
+        features.push([`word:${chunk}`, 1.25]);
+        if (chunk.length > 5) {
+          for (let index = 0; index <= chunk.length - 3; index++) {
+            features.push([`en:${chunk.slice(index, index + 3)}`, 0.35]);
+          }
+        }
+      }
+    }
+    return features;
+  }
+
+  function hashFeature(feature) {
+    let hash = 2166136261;
+    for (let index = 0; index < feature.length; index++) {
+      hash ^= feature.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  // Local feature-hash vectors keep retrieval offline and dependency-free.
+  function vectorize(text) {
+    const vector = new Float32Array(VECTOR_SIZE);
+    for (const [feature, weight] of featureTokens(text)) {
+      const hash = hashFeature(feature);
+      const bucket = hash % VECTOR_SIZE;
+      const sign = (hash & 0x80000000) === 0 ? 1 : -1;
+      vector[bucket] += sign * weight;
+    }
+    let norm = 0;
+    for (const value of vector) norm += value * value;
+    if (norm > 0) {
+      const scale = 1 / Math.sqrt(norm);
+      for (let index = 0; index < vector.length; index++) vector[index] *= scale;
+    }
+    return vector;
+  }
+
+  function cosineSimilarity(left, right) {
+    let score = 0;
+    for (let index = 0; index < left.length; index++) score += left[index] * right[index];
+    return Math.max(0, score);
+  }
+
+  function queryTextFromChat(chat) {
+    if (!Array.isArray(chat)) return '';
+    return chat
+      .slice(-10)
+      .filter((message) => message && !message.is_system && typeof message.mes === 'string')
+      .map((message) => `${message.name || ''}: ${message.mes}`)
+      .join('\n')
+      .slice(-9000);
+  }
+
+  function retrieveMemories(chat, settings, context) {
+    if (!settings.memoryEnabled) return [];
+    const memories = readMemories(context).filter((item) => item.enabled);
+    const query = queryTextFromChat(chat);
+    if (!memories.length || !query.trim()) return [];
+
+    const queryVector = vectorize(query);
+    const threshold = Math.max(0, Math.min(0.95, Number(settings.memoryThreshold) || 0));
+    const count = Math.max(1, Math.min(8, Math.round(Number(settings.retrievalCount) || 4)));
+    const ranked = memories
+      .map((item) => ({ ...item, score: cosineSimilarity(queryVector, vectorize(item.text)) }))
+      .filter((item) => item.score >= threshold)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, count);
+
+    const selected = [];
+    let usedChars = 0;
+    for (const item of ranked) {
+      const text = item.text.trim();
+      if (!text || usedChars + text.length > MAX_RETRIEVAL_CHARS) continue;
+      selected.push(text);
+      usedChars += text.length;
+    }
+    return selected;
+  }
+
+  function setCurrentPrompt(value) {
+    const context = getContext();
+    if (typeof context?.setExtensionPrompt !== 'function') return false;
+    // Position 0 is SillyTavern's IN_PROMPT; role 0 is SYSTEM.
+    context.setExtensionPrompt(PROMPT_KEY, value, 0, 0, false, 0);
+    return true;
+  }
+
+  globalThis[INTERCEPTOR_NAME] = async function (chat, contextSize, abort, type) {
+    try {
+      const settings = getSettings();
+      if (SKIP_GENERATION_TYPES.has(String(type || '').toLowerCase())) {
+        setCurrentPrompt('');
+        return;
+      }
+
+      const context = getContext();
+      const sections = [];
+      if (settings.roleplayEnabled && String(settings.roleplayRules || '').trim()) {
+        sections.push(String(settings.roleplayRules).trim());
+      }
+
+      const memories = retrieveMemories(chat, settings, context);
+      if (memories.length) {
+        sections.push([
+          '【当前聊天中与近况相关的手动记忆】',
+          '以下条目只用于保持连续性，不代表角色全知；只在与当前场景相关且没有矛盾时使用，不确定时不要补造事实。',
+          ...memories.map((text, index) => `${index + 1}. ${text}`),
+        ].join('\n'));
+      }
+
+      setCurrentPrompt(sections.join('\n\n'));
+    } catch (error) {
+      clearPrompt();
+      console.error('[长夜&机械之心插件] 生成前提示构建失败。', error);
+    }
+  };
 
   function moveMessageId(message) {
     if (!(message instanceof Element)) return;
-
     const messageId = message.querySelector('.mesIDDisplay');
     const name = message.querySelector('.ch_name .name_text, .ch_name .mes_name_text');
     if (!messageId || !name?.parentElement) return;
 
-    // 贴在名字后面；同一元素仍由 SillyTavern 更新编号文本。
     const nameRow = name.parentElement;
     if (messageId.parentElement !== nameRow || name.nextElementSibling !== messageId) {
       nameRow.insertBefore(messageId, name.nextSibling);
+    }
+
+    const tokenCounter = message.querySelector('.tokenCounterDisplay');
+    if (tokenCounter && (tokenCounter.parentElement !== nameRow || messageId.nextElementSibling !== tokenCounter)) {
+      // Move the native node, not its text, so SillyTavern can keep updating it while streaming.
+      nameRow.insertBefore(tokenCounter, messageId.nextSibling);
     }
   }
 
   function getOriginalCharacterAvatarUrl(image) {
     const source = image.getAttribute('src') || image.src;
     if (!source) return null;
-
     try {
       const thumbnailUrl = new URL(source, document.baseURI);
       if (thumbnailUrl.origin !== window.location.origin) return null;
@@ -33,8 +514,6 @@
       const fileName = thumbnailUrl.searchParams.get('file');
       if (!fileName || fileName === 'none') return null;
       if (fileName.includes('/') || fileName.includes('\\') || fileName === '.' || fileName === '..') return null;
-
-      // 与 SillyTavern 官方 formatCharacterAvatar 的 characters/<filename> 路径一致。
       return new URL(`characters/${encodeURIComponent(fileName)}`, document.baseURI).href;
     } catch {
       return null;
@@ -43,17 +522,19 @@
 
   function useOriginalCharacterAvatar(message) {
     if (!(message instanceof Element) || message.getAttribute('is_user') === 'true') return;
-
     const image = message.querySelector('.mesAvatarWrapper .avatar img');
     if (!image) return;
 
     const originalUrl = getOriginalCharacterAvatarUrl(image);
     if (!originalUrl || image.dataset.jyOriginalAvatarFailed === originalUrl) return;
-
-    const currentUrl = new URL(image.getAttribute('src') || image.src, document.baseURI).href;
+    let currentUrl;
+    try {
+      currentUrl = new URL(image.getAttribute('src') || image.src, document.baseURI).href;
+    } catch {
+      return;
+    }
     if (currentUrl === originalUrl) return;
 
-    // 记录原缩略图作为安全回退；若原图不存在则恢复缩略图。
     image.dataset.jyOriginalAvatarSrc = originalUrl;
     image.dataset.jyAvatarThumbnailFallback = currentUrl;
     image.src = originalUrl;
@@ -69,40 +550,52 @@
     root.querySelectorAll?.('.mes').forEach(processMessage);
   }
 
+  function disconnectChatObserver() {
+    if (chatObserver) chatObserver.disconnect();
+    chatObserver = null;
+    if (observedChat) observedChat.removeEventListener('error', handleImageError, true);
+    observedChat = null;
+  }
+
+  function handleImageError(event) {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
+    const originalUrl = image.dataset.jyOriginalAvatarSrc;
+    const thumbnailFallback = image.dataset.jyAvatarThumbnailFallback;
+    if (!originalUrl || !thumbnailFallback) return;
+
+    let failedUrl;
+    try {
+      failedUrl = new URL(image.currentSrc || image.src, document.baseURI).href;
+    } catch {
+      return;
+    }
+    if (failedUrl !== originalUrl) return;
+
+    image.dataset.jyOriginalAvatarFailed = originalUrl;
+    delete image.dataset.jyOriginalAvatarSrc;
+    delete image.dataset.jyAvatarThumbnailFallback;
+    image.src = thumbnailFallback;
+    event.stopImmediatePropagation();
+  }
+
   function connectToChat() {
     const chat = document.querySelector('#chat');
     if (!chat) return false;
+    if (chat === observedChat) return true;
+    disconnectChatObserver();
 
-    const handleImageError = (event) => {
-      const image = event.target;
-      if (!(image instanceof HTMLImageElement)) return;
-
-      const originalUrl = image.dataset.jyOriginalAvatarSrc;
-      const thumbnailFallback = image.dataset.jyAvatarThumbnailFallback;
-      if (!originalUrl || !thumbnailFallback) return;
-
-      const failedUrl = new URL(image.currentSrc || image.src, document.baseURI).href;
-      if (failedUrl !== originalUrl) return;
-
-      image.dataset.jyOriginalAvatarFailed = originalUrl;
-      delete image.dataset.jyOriginalAvatarSrc;
-      delete image.dataset.jyAvatarThumbnailFallback;
-      image.src = thumbnailFallback;
-      // 让 SillyTavern 的缺失图片处理只在缩略图也加载失败时运行。
-      event.stopImmediatePropagation();
-    };
-
+    observedChat = chat;
     chat.addEventListener('error', handleImageError, true);
     scan(chat);
 
-    const observer = new MutationObserver((records) => {
+    chatObserver = new MutationObserver((records) => {
       const messages = new Set();
       for (const record of records) {
         if (record.type === 'attributes' && record.target instanceof Element) {
           const parentMessage = record.target.closest('.mes');
           if (parentMessage) messages.add(parentMessage);
         }
-
         for (const node of record.addedNodes) {
           if (!(node instanceof Element)) continue;
           if (node.matches('.mes')) messages.add(node);
@@ -113,28 +606,477 @@
       }
       messages.forEach(processMessage);
     });
-    observer.observe(chat, {
+    chatObserver.observe(chat, {
       childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ['src'],
     });
-
-    globalThis[extensionKey] = {
-      observer,
-      disconnect() {
-        observer.disconnect();
-        chat.removeEventListener('error', handleImageError, true);
-      },
-    };
     return true;
   }
 
-  if (!connectToChat()) {
-    const bootstrap = new MutationObserver(() => {
-      if (connectToChat()) bootstrap.disconnect();
-    });
-    bootstrap.observe(document.documentElement, { childList: true, subtree: true });
-    globalThis[bootstrapKey] = bootstrap;
+  function getPanelMarkup() {
+    const panel = document.createElement('section');
+    panel.id = UI_ID;
+    panel.className = 'extension_block jy-lmh-settings';
+    panel.innerHTML = `
+      <div class="inline-drawer">
+        <div class="inline-drawer-toggle inline-drawer-header">
+          <b>长夜&amp;机械之心插件 · 叙事与外观</b>
+          <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+        </div>
+        <div class="inline-drawer-content">
+          <div class="jy-lmh-section">
+            <label class="jy-lmh-check"><input type="checkbox" data-lmh="roleplayEnabled"><span>启用角色连续性与玩家控制规则</span></label>
+            <label class="jy-lmh-label" for="jy-lmh-rules">角色扮演规则（可编辑；不限制回复字数）</label>
+            <textarea id="jy-lmh-rules" class="text_pole jy-lmh-rules" data-lmh="roleplayRules" rows="10"></textarea>
+          </div>
+          <div class="jy-lmh-section">
+            <label class="jy-lmh-check"><input type="checkbox" data-lmh="memoryEnabled"><span>启用本聊天向量记忆召回</span></label>
+            <p class="jy-lmh-note">记忆按聊天单独保存。录入你确认过的事实；插件在本地用字词特征向量检索，不调用外部嵌入 API。</p>
+            <label class="jy-lmh-label" for="jy-lmh-memory-input">添加一条记忆</label>
+            <textarea id="jy-lmh-memory-input" class="text_pole" data-lmh="memoryInput" rows="3" placeholder="例如：角色在前一幕明确知道的事实、关系变化或未完成的约定"></textarea>
+            <div class="jy-lmh-row"><button class="menu_button" type="button" data-lmh-action="addMemory">保存到当前聊天</button><span class="jy-lmh-note" data-lmh="memoryStatus"></span></div>
+            <div class="jy-lmh-memory-list" data-lmh="memoryList"></div>
+            <div class="jy-lmh-row jy-lmh-retrieval">
+              <label>最多召回 <input type="number" min="1" max="8" step="1" data-lmh="retrievalCount"> 条</label>
+              <label>最低相似度 <input type="number" min="0" max="0.95" step="0.01" data-lmh="memoryThreshold"></label>
+            </div>
+          </div>
+          <div class="jy-lmh-section">
+            <label class="jy-lmh-label">聊天文字样式</label>
+            <div class="jy-lmh-typography-row">
+              <label>对话文本
+                <select data-lmh="dialogueFontStyle">
+                  <option value="normal">非斜体</option>
+                  <option value="italic">斜体</option>
+                </select>
+              </label>
+              <label>旁白 / 动作
+                <select data-lmh="narrationFontStyle">
+                  <option value="normal">非斜体</option>
+                  <option value="italic">斜体</option>
+                </select>
+              </label>
+            </div>
+            <p class="jy-lmh-note">旁白样式作用于 Markdown 斜体标记（*旁白*）生成的内容；普通文本无法仅凭 CSS 自动区分旁白和台词。</p>
+            <label class="jy-lmh-label" for="jy-lmh-font-file">导入聊天字体</label>
+            <input id="jy-lmh-font-file" type="file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" data-lmh="fontFile">
+            <label class="jy-lmh-check"><input type="checkbox" data-lmh="importedFontEnabled"><span>在聊天正文中使用导入字体</span></label>
+            <div class="jy-lmh-row">
+              <button class="menu_button" type="button" data-lmh-action="removeFont" disabled>移除导入字体</button>
+              <span class="jy-lmh-note" data-lmh="fontStatus">尚未导入字体</span>
+            </div>
+            <p class="jy-lmh-note">支持 WOFF2、WOFF、TTF、OTF；一次保存一款字体，仅存于当前用户端本地，不会上传；更换用户端后需在该端重新导入。</p>
+          </div>
+          <div class="jy-lmh-section">
+            <label class="jy-lmh-label" for="jy-lmh-theme">界面配色</label>
+            <select id="jy-lmh-theme" data-lmh="themeMode">
+              <option value="invert">日间反转（黑白反转）</option>
+              <option value="custom">自定义配色</option>
+              <option value="native">使用酒馆原配色</option>
+            </select>
+            <div class="jy-lmh-colors" data-lmh="colorControls">
+              <label>页面底色 <input type="color" data-lmh-color="background"></label>
+              <label>内容底色 <input type="color" data-lmh-color="surface"></label>
+              <label>文字颜色 <input type="color" data-lmh-color="text"></label>
+              <label>强调色 <input type="color" data-lmh-color="accent"></label>
+            </div>
+            <p class="jy-lmh-note">日间反转严格反转显示颜色，并保持照片、视频等媒体原色；自定义配色可分别调整底色、内容面、文字和强调色。</p>
+          </div>
+        </div>
+      </div>`;
+    return panel;
   }
+
+  function renderMemories() {
+    if (!uiRoot) return;
+    const list = uiRoot.querySelector('[data-lmh="memoryList"]');
+    const status = uiRoot.querySelector('[data-lmh="memoryStatus"]');
+    if (!list || !status) return;
+
+    const context = getContext();
+    const chatId = currentChatId(context);
+    const memories = readMemories(context);
+    list.replaceChildren();
+    status.textContent = chatId ? `当前聊天：${String(chatId).split('/').pop()}` : '请先打开一个聊天';
+
+    if (!chatId) {
+      const empty = document.createElement('p');
+      empty.className = 'jy-lmh-note';
+      empty.textContent = '打开聊天后即可为该聊天添加和检索记忆。';
+      list.appendChild(empty);
+      return;
+    }
+    if (!memories.length) {
+      const empty = document.createElement('p');
+      empty.className = 'jy-lmh-note';
+      empty.textContent = '当前聊天还没有手动记忆。';
+      list.appendChild(empty);
+      return;
+    }
+
+    for (const memory of memories) {
+      const row = document.createElement('div');
+      row.className = 'jy-lmh-memory-item';
+      const toggle = document.createElement('input');
+      toggle.type = 'checkbox';
+      toggle.checked = memory.enabled;
+      toggle.setAttribute('aria-label', '启用此记忆');
+      toggle.addEventListener('change', () => updateMemory(memory.id, { enabled: toggle.checked }));
+
+      const text = document.createElement('div');
+      text.className = 'jy-lmh-memory-text';
+      text.textContent = memory.text;
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'menu_button jy-lmh-delete';
+      remove.textContent = '删除';
+      remove.addEventListener('click', () => updateMemory(memory.id, null));
+
+      row.append(toggle, text, remove);
+      list.appendChild(row);
+    }
+  }
+
+  async function saveMemories(items) {
+    const context = getContext();
+    if (!context?.chatMetadata || !currentChatId(context)) return false;
+    context.chatMetadata[MEMORY_KEY] = items;
+    if (typeof context.saveMetadata === 'function') await context.saveMetadata();
+    else if (typeof context.saveMetadataDebounced === 'function') context.saveMetadataDebounced();
+    else return false;
+    return true;
+  }
+
+  async function updateMemory(id, patch) {
+    const context = getContext();
+    const current = readMemories(context);
+    const updated = patch === null
+      ? current.filter((item) => item.id !== id)
+      : current.map((item) => item.id === id ? { ...item, ...patch } : item);
+    try {
+      if (!await saveMemories(updated)) {
+        toast('warning', '当前聊天尚未就绪，记忆没有保存。');
+        return;
+      }
+      renderMemories();
+    } catch (error) {
+      console.error('[长夜&机械之心插件] 聊天记忆保存失败。', error);
+      toast('error', '记忆保存失败，请稍后重试。');
+    }
+  }
+
+  function bindSettings(panel) {
+    const settings = getSettings();
+    const roleplay = panel.querySelector('[data-lmh="roleplayEnabled"]');
+    const rules = panel.querySelector('[data-lmh="roleplayRules"]');
+    const memory = panel.querySelector('[data-lmh="memoryEnabled"]');
+    const retrievalCount = panel.querySelector('[data-lmh="retrievalCount"]');
+    const threshold = panel.querySelector('[data-lmh="memoryThreshold"]');
+    const themeMode = panel.querySelector('[data-lmh="themeMode"]');
+    const dialogueFontStyle = panel.querySelector('[data-lmh="dialogueFontStyle"]');
+    const narrationFontStyle = panel.querySelector('[data-lmh="narrationFontStyle"]');
+    const importedFontEnabled = panel.querySelector('[data-lmh="importedFontEnabled"]');
+    const fontFile = panel.querySelector('[data-lmh="fontFile"]');
+    const removeFont = panel.querySelector('[data-lmh-action="removeFont"]');
+
+    roleplay.checked = !!settings.roleplayEnabled;
+    rules.value = String(settings.roleplayRules || '');
+    memory.checked = !!settings.memoryEnabled;
+    retrievalCount.value = String(settings.retrievalCount);
+    threshold.value = String(settings.memoryThreshold);
+    themeMode.value = settings.themeMode;
+    dialogueFontStyle.value = settings.dialogueFontStyle === 'italic' ? 'italic' : 'normal';
+    narrationFontStyle.value = settings.narrationFontStyle === 'normal' ? 'normal' : 'italic';
+    importedFontEnabled.checked = !!settings.importedFontEnabled;
+    const client = detectClientCapabilities(window, document);
+    panel.dataset.lmhClient = client.formFactor;
+    panel.dataset.lmhInput = client.touch ? 'touch' : 'pointer';
+    fontFile.disabled = !client.importedFont;
+    importedFontEnabled.disabled = !client.importedFont;
+    removeFont.disabled = true;
+    if (!client.importedFont) setFontStatus('当前客户端不支持本地字体存储或自定义字体加载');
+    else setFontStatus(settings.importedFontName ? '正在检查此客户端的字体文件…' : '尚未导入字体');
+
+    roleplay.addEventListener('change', () => {
+      getSettings().roleplayEnabled = roleplay.checked;
+      persistSettings();
+    });
+    rules.addEventListener('input', () => {
+      getSettings().roleplayRules = rules.value;
+      roleplayRulesDirty = true;
+      clearTimeout(promptSaveTimer);
+      promptSaveTimer = setTimeout(() => {
+        promptSaveTimer = null;
+        flushPendingRoleplayRules();
+      }, 350);
+    });
+    rules.addEventListener('change', flushPendingRoleplayRules);
+    rules.addEventListener('blur', flushPendingRoleplayRules);
+    memory.addEventListener('change', () => {
+      getSettings().memoryEnabled = memory.checked;
+      persistSettings();
+    });
+    retrievalCount.addEventListener('change', () => {
+      getSettings().retrievalCount = Math.max(1, Math.min(8, Math.round(Number(retrievalCount.value) || 4)));
+      retrievalCount.value = String(getSettings().retrievalCount);
+      persistSettings();
+    });
+    threshold.addEventListener('change', () => {
+      getSettings().memoryThreshold = Math.max(0, Math.min(0.95, Number(threshold.value) || 0));
+      threshold.value = String(getSettings().memoryThreshold);
+      persistSettings();
+    });
+    themeMode.addEventListener('change', () => {
+      getSettings().themeMode = ['invert', 'custom', 'native'].includes(themeMode.value) ? themeMode.value : 'invert';
+      persistSettings();
+      applyTheme();
+    });
+    dialogueFontStyle.addEventListener('change', () => {
+      getSettings().dialogueFontStyle = dialogueFontStyle.value === 'italic' ? 'italic' : 'normal';
+      persistSettings();
+      applyTypography();
+    });
+    narrationFontStyle.addEventListener('change', () => {
+      getSettings().narrationFontStyle = narrationFontStyle.value === 'normal' ? 'normal' : 'italic';
+      persistSettings();
+      applyTypography();
+    });
+    importedFontEnabled.addEventListener('change', async () => {
+      const settings = getSettings();
+      if (importedFontEnabled.checked && !activeFontFace && !await restoreImportedFont()) {
+        importedFontEnabled.checked = false;
+        toast('warning', '请先导入一款有效字体。');
+        return;
+      }
+      getSettings().importedFontEnabled = importedFontEnabled.checked;
+      persistSettings();
+      applyTypography();
+    });
+    fontFile.addEventListener('change', async () => {
+      const file = fontFile.files?.[0];
+      if (!file) return;
+      const extension = String(file.name).split('.').pop().toLowerCase();
+      const format = FONT_FORMATS[extension];
+      if (!format) {
+        toast('warning', '请选择 WOFF2、WOFF、TTF 或 OTF 字体文件。');
+        fontFile.value = '';
+        return;
+      }
+      if (file.size > MAX_FONT_BYTES) {
+        toast('warning', '字体文件不能超过 12 MB。');
+        fontFile.value = '';
+        return;
+      }
+      try {
+      const blob = new Blob([await readFileAsArrayBuffer(file)], { type: format.mime });
+        const record = { name: file.name, format: format.format, blob };
+        const previous = await readStoredFont();
+        await writeStoredFont(record);
+        try {
+          if (!await installFontBlob(blob)) throw new Error('字体加载已被更新操作取代。');
+        } catch (error) {
+          if (previous) await writeStoredFont(previous);
+          else await deleteStoredFont();
+          throw error;
+        }
+        const nextSettings = getSettings();
+        nextSettings.importedFontName = file.name;
+        nextSettings.importedFontEnabled = true;
+        persistSettings();
+        applyTypography(nextSettings);
+        importedFontEnabled.checked = true;
+        setFontStatus(`已导入并应用：${file.name}`, true);
+        toast('success', '字体已保存在当前用户端并应用到聊天正文。');
+      } catch (error) {
+        console.error('[长夜&机械之心插件] 字体导入失败。', error);
+        setFontStatus(`导入失败：${error.message || '请检查字体文件后重试'}`);
+        toast('error', '字体导入失败，请确认文件有效且当前用户端允许本地存储。');
+      } finally {
+        fontFile.value = '';
+      }
+    });
+    removeFont.addEventListener('click', async () => {
+      try {
+        await deleteStoredFont();
+        clearActiveFont();
+        const nextSettings = getSettings();
+        nextSettings.importedFontName = '';
+        nextSettings.importedFontEnabled = false;
+        persistSettings();
+        applyTypography(nextSettings);
+        importedFontEnabled.checked = false;
+        setFontStatus('已移除字体');
+        toast('success', '导入字体已从当前浏览器移除。');
+      } catch (error) {
+        console.error('[长夜&机械之心插件] 字体移除失败。', error);
+        toast('error', '字体移除失败，请稍后重试。');
+      }
+    });
+
+    for (const input of panel.querySelectorAll('[data-lmh-color]')) {
+      const key = input.dataset.lmhColor;
+      input.value = safeHex(settings.colors[key], DEFAULT_SETTINGS.colors[key]);
+      input.addEventListener('input', () => {
+        getSettings().colors[key] = safeHex(input.value, DEFAULT_SETTINGS.colors[key]);
+        persistSettings();
+        applyTheme();
+      });
+    }
+
+    panel.querySelector('[data-lmh-action="addMemory"]').addEventListener('click', async () => {
+      const input = panel.querySelector('[data-lmh="memoryInput"]');
+      const text = String(input.value || '').trim();
+      if (!text) {
+        toast('warning', '先输入要保存的记忆内容。');
+        return;
+      }
+      if (text.length > MAX_MEMORY_TEXT) {
+        toast('warning', `单条记忆最多 ${MAX_MEMORY_TEXT} 个字符。`);
+        return;
+      }
+      const current = readMemories();
+      if (current.length >= MAX_MEMORY_ENTRIES) {
+        toast('warning', `当前聊天最多保存 ${MAX_MEMORY_ENTRIES} 条记忆；可先删除旧条目。`);
+        return;
+      }
+      try {
+        const next = [...current, { id: makeId(), text, enabled: true }];
+        if (!await saveMemories(next)) {
+          toast('warning', '请先打开一个聊天，再保存记忆。');
+          return;
+        }
+        input.value = '';
+        renderMemories();
+        toast('success', '记忆已保存到当前聊天。');
+      } catch (error) {
+        console.error('[长夜&机械之心插件] 聊天记忆保存失败。', error);
+        toast('error', '记忆保存失败，请稍后重试。');
+      }
+    });
+  }
+
+  function mountSettingsUI() {
+    const container = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
+    if (!container || document.getElementById(UI_ID)) return;
+
+    uiRoot = getPanelMarkup();
+    container.appendChild(uiRoot);
+    bindSettings(uiRoot);
+    renderMemories();
+    applyTheme();
+    if (detectClientCapabilities(window, document).importedFont) void restoreImportedFont();
+  }
+
+  function onChatChanged() {
+    clearPrompt();
+    renderMemories();
+    connectToChat();
+  }
+
+  function listen(eventSource, eventType, handler) {
+    const removeListener = subscribeToClientEvent(eventSource, eventType, handler);
+    if (typeof removeListener !== 'function') return false;
+    teardown.push(removeListener);
+    return true;
+  }
+
+  function bindRuntimeEvents(context) {
+    const eventSource = context?.eventSource;
+    if (!eventSource || eventSource === boundEventSource) return;
+    for (const removeListener of teardown.splice(0)) {
+      try { removeListener(); } catch { /* no-op */ }
+    }
+    boundEventSource = null;
+    const eventTypes = context.eventTypes || context.event_types || {};
+    const allEventsBound = [
+      listen(eventSource, eventTypes.APP_READY || 'APP_READY', initialize),
+      listen(eventSource, eventTypes.CHAT_CHANGED || 'CHAT_CHANGED', onChatChanged),
+      listen(eventSource, eventTypes.THEME_UPDATED || 'THEME_UPDATED', applyTheme),
+    ].every(Boolean);
+    if (allEventsBound) boundEventSource = eventSource;
+    else {
+      for (const removeListener of teardown.splice(0)) {
+        try { removeListener(); } catch { /* no-op */ }
+      }
+    }
+  }
+
+  function observeClientSurfaces() {
+    if (bootstrapObserverCleanup || !document.documentElement) return;
+    bootstrapObserverCleanup = observeUntilReady({
+      doc: document,
+      onChange: () => {
+        if (disposed) return;
+        if (document.querySelector('#chat')) connectToChat();
+        if (document.querySelector('#extensions_settings2, #extensions_settings')) mountSettingsUI();
+      },
+      isReady: () => !!document.querySelector('#chat')
+        && !!document.querySelector('#extensions_settings2, #extensions_settings'),
+    });
+  }
+
+  function initialize() {
+    const context = getContext();
+    if (!context) return false;
+    disposed = false;
+    getSettings();
+    applyTheme();
+    mountSettingsUI();
+    const settings = getSettings();
+    if (detectClientCapabilities(window, document).importedFont) void restoreImportedFont();
+    connectToChat();
+    observeClientSurfaces();
+    runtimeInitialized = true;
+    return true;
+  }
+
+  function cleanup() {
+    flushPendingRoleplayRules();
+    disposed = true;
+    clearTimeout(runtimeBootstrapTimer);
+    runtimeBootstrapTimer = null;
+    bootstrapObserverCleanup?.();
+    bootstrapObserverCleanup = null;
+    runtimeInitialized = false;
+    boundEventSource = null;
+    lastPolledChatId = null;
+    disconnectChatObserver();
+    for (const removeListener of teardown.splice(0)) {
+      try { removeListener(); } catch { /* no-op */ }
+    }
+    clearPrompt();
+    clearActiveFont();
+    document.documentElement?.classList.remove('jy-lmh-invert', 'jy-lmh-custom');
+    for (const property of ['--jy-lmh-background', '--jy-lmh-surface', '--jy-lmh-text', '--jy-lmh-accent', '--jy-lmh-dialogue-font-style', '--jy-lmh-narration-font-style', '--jy-lmh-chat-font-family']) {
+      document.documentElement?.style.removeProperty(property);
+    }
+    document.getElementById(UI_ID)?.remove();
+    uiRoot = null;
+  }
+
+  // Stop observers/listeners left by an earlier script evaluation or extension version.
+  try { globalThis[CLEANUP_KEY]?.(); } catch { /* no-op */ }
+  try { globalThis[LEGACY_EXTENSION_KEY]?.disconnect?.(); } catch { /* no-op */ }
+  try { globalThis[LEGACY_BOOTSTRAP_KEY]?.disconnect?.(); } catch { /* no-op */ }
+
+  globalThis[CLEANUP_KEY] = cleanup;
+
+  function bootstrapRuntime() {
+    const context = getContext();
+    if (context) {
+      bindRuntimeEvents(context);
+      if (!runtimeInitialized) initialize();
+      if (!context.eventSource) connectToChat();
+      const chatId = currentChatId(context);
+      if (lastPolledChatId !== null && chatId !== lastPolledChatId) onChatChanged();
+      lastPolledChatId = chatId;
+      if (context.eventSource && boundEventSource) return;
+    }
+    runtimeBootstrapTimer = setTimeout(bootstrapRuntime, context ? 1200 : 400);
+  }
+
+  bootstrapRuntime();
 })();

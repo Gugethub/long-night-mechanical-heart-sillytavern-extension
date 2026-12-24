@@ -5,7 +5,9 @@
   "optional": [],
   "dependencies": [],
   "js": "index.js",
+  "css": "style.css",
+  "generate_interceptor": "longNightMechanicalHeartGenerateInterceptor",
   "author": "Custom",
-  "version": "1.1.0-beta.1",
+  "version": "1.2.0-beta.4",
   "auto_update": false
 }
