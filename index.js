@@ -147,6 +147,30 @@ import {
     return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : fallback;
   }
 
+  function relativeLuminance(hex) {
+    const value = safeHex(hex, '#000000').slice(1);
+    const channels = [0, 2, 4].map((offset) => Number.parseInt(value.slice(offset, offset + 2), 16) / 255);
+    const linear = channels.map((channel) => channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4);
+    return (0.2126 * linear[0]) + (0.7152 * linear[1]) + (0.0722 * linear[2]);
+  }
+
+  function contrastRatio(foreground, background) {
+    const foregroundLuminance = relativeLuminance(foreground);
+    const backgroundLuminance = relativeLuminance(background);
+    return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+      / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+  }
+
+  function readableColor(preferred, background) {
+    const color = safeHex(preferred, '#202124');
+    if (contrastRatio(color, background) >= 4.5) return color;
+    const blackContrast = contrastRatio('#000000', background);
+    const whiteContrast = contrastRatio('#ffffff', background);
+    return blackContrast >= whiteContrast ? '#000000' : '#ffffff';
+  }
+
   function applyTypography(settings = getSettings()) {
     const root = document.documentElement;
     if (!root) return;
@@ -302,13 +326,20 @@ import {
     if (!root) return;
     const settings = getSettings();
     const mode = ['invert', 'custom', 'native'].includes(settings.themeMode) ? settings.themeMode : 'invert';
+    const background = safeHex(settings.colors.background, DEFAULT_SETTINGS.colors.background);
+    const surface = safeHex(settings.colors.surface, DEFAULT_SETTINGS.colors.surface);
+    const preferredText = safeHex(settings.colors.text, DEFAULT_SETTINGS.colors.text);
+    const accent = safeHex(settings.colors.accent, DEFAULT_SETTINGS.colors.accent);
 
     root.classList.toggle('jy-lmh-invert', mode === 'invert');
     root.classList.toggle('jy-lmh-custom', mode === 'custom');
-    root.style.setProperty('--jy-lmh-background', safeHex(settings.colors.background, DEFAULT_SETTINGS.colors.background));
-    root.style.setProperty('--jy-lmh-surface', safeHex(settings.colors.surface, DEFAULT_SETTINGS.colors.surface));
-    root.style.setProperty('--jy-lmh-text', safeHex(settings.colors.text, DEFAULT_SETTINGS.colors.text));
-    root.style.setProperty('--jy-lmh-accent', safeHex(settings.colors.accent, DEFAULT_SETTINGS.colors.accent));
+    root.style.setProperty('--jy-lmh-background', background);
+    root.style.setProperty('--jy-lmh-surface', surface);
+    root.style.setProperty('--jy-lmh-page-text', readableColor(preferredText, background));
+    root.style.setProperty('--jy-lmh-surface-text', readableColor(preferredText, surface));
+    root.style.setProperty('--jy-lmh-text', readableColor(preferredText, surface));
+    root.style.setProperty('--jy-lmh-accent', accent);
+    root.style.setProperty('--jy-lmh-accent-text', readableColor(accent, surface));
     applyTypography(settings);
   }
 
@@ -726,7 +757,7 @@ import {
               <label>文字颜色 <input type="color" data-lmh-color="text"></label>
               <label>强调色 <input type="color" data-lmh-color="accent"></label>
             </div>
-            <p class="jy-lmh-note">选择预设会立即切换到自定义模式；手动修改任一色值后会标记为“手动调色”。升级不会覆盖已保存的颜色。日间反转保持照片、视频等媒体原色。</p>
+            <p class="jy-lmh-note">自定义配色会统一应用到酒馆主界面、顶栏、聊天正文、设置面板和底部输入区；文字与图标色若与所在底色对比不足 4.5:1，显示时会自动改用更清晰的黑色或白色。选择预设会立即切换到自定义模式；手动修改任一色值后会标记为“手动调色”。升级不会覆盖已保存的颜色。日间反转保持照片、视频等媒体原色。</p>
           </div>
         </div>
       </div>`;

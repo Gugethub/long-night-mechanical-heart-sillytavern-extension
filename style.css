@@ -150,50 +150,136 @@ html.jy-lmh-invert body iframe {
   filter: invert(1) !important;
 }
 
-/* Custom palette is applied only when explicitly selected. */
-html.jy-lmh-custom body {
-  color: var(--jy-lmh-text, #202124) !important;
-  background-color: var(--jy-lmh-background, #f1eee6) !important;
+/* Custom palette globally replaces the legacy CSS text variables only in custom mode. */
+html.jy-lmh-custom {
+  --jy-text: var(--jy-lmh-surface-text, #202124);
+  --jy-silver: var(--jy-lmh-surface-text, #202124);
 }
 
-html.jy-lmh-custom #sheld,
-html.jy-lmh-custom #top-bar,
-html.jy-lmh-custom #chat,
-html.jy-lmh-custom #send_form,
-html.jy-lmh-custom #extensions_settings,
-html.jy-lmh-custom #extensions_settings2,
-html.jy-lmh-custom .popup,
-html.jy-lmh-custom .drawer-content,
-html.jy-lmh-custom .inline-drawer-content,
-html.jy-lmh-custom #WorldInfo,
-html.jy-lmh-custom #WorldInfo .world_entry,
-html.jy-lmh-custom #PersonaManagement,
-html.jy-lmh-custom #user_avatar_block,
-html.jy-lmh-custom #user_avatar_block .avatar-container,
-html.jy-lmh-custom #rm_print_characters_block,
-html.jy-lmh-custom #rm_print_characters_block .character_select,
-html.jy-lmh-custom .mes,
-html.jy-lmh-custom .mes_block,
-html.jy-lmh-custom .mes_text {
-  color: var(--jy-lmh-text, #202124) !important;
-  background-color: var(--jy-lmh-surface, #ffffff) !important;
+html.jy-lmh-custom #chat:not(#_) {
+  --jy5-name-silver: var(--jy-lmh-surface-text, #202124);
+  --jy6-text: var(--jy-lmh-surface-text, #202124);
+  --jy6-silver: var(--jy-lmh-surface-text, #202124);
+  --jy6-dialogue: var(--jy-lmh-surface-text, #202124);
+  --jy6-narration: var(--jy-lmh-surface-text, #202124);
+  --jy6-quote: var(--jy-lmh-surface-text, #202124);
+  --jy6-quote-text: var(--jy-lmh-surface-text, #202124);
+  --jy6-quote-bg: var(--jy-lmh-surface, #ffffff);
+  --jy6-quote-edge: var(--jy-lmh-accent, #657b91);
+  --jy6-user-quote-bg: var(--jy-lmh-surface, #ffffff);
+  --jy6-user-quote-border: var(--jy-lmh-accent, #657b91);
+  --jy7-silver: var(--jy-lmh-surface-text, #202124);
+}
+
+html.jy-lmh-custom body {
+  color: var(--jy-lmh-page-text, #202124) !important;
+  background-color: var(--jy-lmh-background, #f1eee6) !important;
+  font-weight: 400 !important;
+}
+
+/* Apply the content surface to real SillyTavern panels and the legacy theme's major regions. */
+html.jy-lmh-custom :is(
+  #sheld:not(#_),
+  #top-bar:not(#_),
+  #top-settings-holder:not(#_),
+  #left-nav-panel,
+  .drawer-content,
+  .inline-drawer-content,
+  #chat:not(#_),
+  #form_sheld,
+  #send_form,
+  #nonQRFormItems,
+  #extensions_settings,
+  #extensions_settings2,
+  .popup,
+  #WorldInfo,
+  #WorldInfo .world_entry,
+  #PersonaManagement,
+  #user_avatar_block,
+  #user_avatar_block .avatar-container,
+  #rm_print_characters_block,
+  #rm_print_characters_block .character_select,
+  .mes,
+  .mes_block,
+  .mes_text,
+  #jy-lmh-settings
+) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
   border-color: var(--jy-lmh-accent, #657b91) !important;
 }
 
-html.jy-lmh-custom a,
-html.jy-lmh-custom button,
-html.jy-lmh-custom .menu_button,
-html.jy-lmh-custom .fa-solid,
-html.jy-lmh-custom .fa-regular,
-html.jy-lmh-custom .fa-brands {
-  color: var(--jy-lmh-accent, #657b91) !important;
+/* Beat the legacy #chat/.mes !important rules without changing their layout. */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_),
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_block:not(#_),
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: var(--jy-lmh-accent, #657b91) !important;
 }
 
-html.jy-lmh-custom input,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_) {
+  text-shadow: none !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .name_text:not(#_),
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_name_text:not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  text-shadow: none !important;
+}
+
+/* The user's top-bar rules use hard-coded black surfaces and pale masked icons. */
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):hover,
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:has(.openIcon):not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  box-shadow: none !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_) .drawer-icon:not(#_),
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):hover .drawer-icon:not(#_),
+html.jy-lmh-custom #top-settings-holder .drawer-icon.openIcon:not(#_) {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+}
+
+/* Override the legacy black gradient, pale input text and translucent placeholder. */
+html.jy-lmh-custom #send_textarea,
+html.jy-lmh-custom input:not([type="color"]):not([type="checkbox"]):not([type="radio"]),
 html.jy-lmh-custom textarea,
 html.jy-lmh-custom select {
-  color: var(--jy-lmh-text, #202124) !important;
-  background-color: var(--jy-lmh-surface, #ffffff) !important;
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  text-shadow: none !important;
+}
+
+html.jy-lmh-custom #send_textarea::placeholder {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  opacity: 1 !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems #options_button,
+html.jy-lmh-custom #nonQRFormItems #send_but,
+html.jy-lmh-custom #nonQRFormItems #mes_continue,
+html.jy-lmh-custom #nonQRFormItems #mes_impersonate {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems .fa-solid,
+html.jy-lmh-custom #nonQRFormItems .fa-regular,
+html.jy-lmh-custom #nonQRFormItems .fa-brands {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+}
+
+html.jy-lmh-custom #jy-lmh-settings .menu_button {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
   border-color: var(--jy-lmh-accent, #657b91) !important;
 }
 
