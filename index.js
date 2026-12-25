@@ -78,6 +78,7 @@ import {
   let fontLoadToken = 0;
   let fontRestorePromise = null;
   let disposed = false;
+  let zoomAvatarClickBound = false;
 
   function getContext() {
     try {
@@ -538,6 +539,25 @@ import {
     image.dataset.jyOriginalAvatarSrc = originalUrl;
     image.dataset.jyAvatarThumbnailFallback = currentUrl;
     image.src = originalUrl;
+  }
+
+  function handleAvatarZoomClick(event) {
+    if (!(event.target instanceof Element)) return;
+    const avatar = event.target.closest('.mes .avatar');
+    if (!avatar) return;
+
+    const image = avatar.querySelector('img');
+    const thumbnailFallback = image?.dataset.jyAvatarThumbnailFallback;
+    if (!thumbnailFallback) return;
+
+    // SillyTavern's delegated click handler parses `file=` from this URL to build the original path.
+    image.setAttribute('src', thumbnailFallback);
+  }
+
+  function bindAvatarZoomClick() {
+    if (zoomAvatarClickBound) return;
+    document.addEventListener('click', handleAvatarZoomClick, true);
+    zoomAvatarClickBound = true;
   }
 
   function processMessage(message) {
@@ -1025,6 +1045,7 @@ import {
     getSettings();
     applyTheme();
     mountSettingsUI();
+    bindAvatarZoomClick();
     const settings = getSettings();
     if (detectClientCapabilities(window, document).importedFont) void restoreImportedFont();
     connectToChat();
@@ -1036,6 +1057,10 @@ import {
   function cleanup() {
     flushPendingRoleplayRules();
     disposed = true;
+    if (zoomAvatarClickBound) {
+      document.removeEventListener('click', handleAvatarZoomClick, true);
+      zoomAvatarClickBound = false;
+    }
     clearTimeout(runtimeBootstrapTimer);
     runtimeBootstrapTimer = null;
     bootstrapObserverCleanup?.();
