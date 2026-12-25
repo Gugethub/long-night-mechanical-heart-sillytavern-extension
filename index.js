@@ -32,6 +32,7 @@ import {
     retrievalCount: 4,
     memoryThreshold: 0.08,
     themeMode: 'invert',
+    colorPreset: 'custom',
     dialogueFontStyle: 'normal',
     narrationFontStyle: 'italic',
     importedFontEnabled: false,
@@ -43,6 +44,19 @@ import {
       accent: '#657b91',
     },
   };
+
+  const COLOR_PRESETS = [
+    { id: 'paper-light', name: '纸页暖光', group: 'light', colors: { background: '#f4eee3', surface: '#fffaf2', text: '#342c27', accent: '#815a3b' } },
+    { id: 'rose-mist', name: '樱雾柔粉', group: 'light', colors: { background: '#f4e9ef', surface: '#fff9fc', text: '#412e38', accent: '#98486b' } },
+    { id: 'sea-salt', name: '海盐晨蓝', group: 'light', colors: { background: '#e8f0f5', surface: '#f8fcff', text: '#263743', accent: '#366d89' } },
+    { id: 'moss-wood', name: '苔木森林', group: 'light', colors: { background: '#eaf0e8', surface: '#f9fbf7', text: '#2f392c', accent: '#55734d' } },
+    { id: 'lavender-dusk', name: '薰衣草暮紫', group: 'light', colors: { background: '#eeeaf4', surface: '#fbf9ff', text: '#352f46', accent: '#68548c' } },
+    { id: 'apricot-tea', name: '杏桃奶茶', group: 'light', colors: { background: '#f5e8dc', surface: '#fff7ee', text: '#433128', accent: '#915d3b' } },
+    { id: 'deep-sea', name: '深海月蓝', group: 'dark', colors: { background: '#111b27', surface: '#1d2c3c', text: '#e7eef7', accent: '#9fc9e9' } },
+    { id: 'mechanical-night', name: '深夜机械', group: 'dark', colors: { background: '#111214', surface: '#1c1d20', text: '#d1d1d1', accent: '#a7a7a7' } },
+    { id: 'dark-rose', name: '暗樱酒红', group: 'dark', colors: { background: '#21151c', surface: '#2d1e28', text: '#f3e7ec', accent: '#e2a1bb' } },
+    { id: 'charcoal-gold', name: '炭墨鎏金', group: 'dark', colors: { background: '#171717', surface: '#242424', text: '#f0eadb', accent: '#e2c06f' } },
+  ];
 
   const MAX_MEMORY_ENTRIES = 50;
   const MAX_MEMORY_TEXT = 4000;
@@ -696,13 +710,23 @@ import {
               <option value="custom">自定义配色</option>
               <option value="native">使用酒馆原配色</option>
             </select>
+            <label class="jy-lmh-label" for="jy-lmh-color-preset">快捷配色预设</label>
+            <select id="jy-lmh-color-preset" data-lmh="colorPreset">
+              <option value="custom">手动调色（保留已保存颜色）</option>
+              <optgroup label="浅色预设">
+                ${COLOR_PRESETS.filter((preset) => preset.group === 'light').map((preset) => `<option value="${preset.id}">${preset.name}</option>`).join('')}
+              </optgroup>
+              <optgroup label="深色预设">
+                ${COLOR_PRESETS.filter((preset) => preset.group === 'dark').map((preset) => `<option value="${preset.id}">${preset.name}</option>`).join('')}
+              </optgroup>
+            </select>
             <div class="jy-lmh-colors" data-lmh="colorControls">
               <label>页面底色 <input type="color" data-lmh-color="background"></label>
               <label>内容底色 <input type="color" data-lmh-color="surface"></label>
               <label>文字颜色 <input type="color" data-lmh-color="text"></label>
               <label>强调色 <input type="color" data-lmh-color="accent"></label>
             </div>
-            <p class="jy-lmh-note">日间反转严格反转显示颜色，并保持照片、视频等媒体原色；自定义配色可分别调整底色、内容面、文字和强调色。</p>
+            <p class="jy-lmh-note">选择预设会立即切换到自定义模式；手动修改任一色值后会标记为“手动调色”。升级不会覆盖已保存的颜色。日间反转保持照片、视频等媒体原色。</p>
           </div>
         </div>
       </div>`;
@@ -796,6 +820,7 @@ import {
     const retrievalCount = panel.querySelector('[data-lmh="retrievalCount"]');
     const threshold = panel.querySelector('[data-lmh="memoryThreshold"]');
     const themeMode = panel.querySelector('[data-lmh="themeMode"]');
+    const colorPreset = panel.querySelector('[data-lmh="colorPreset"]');
     const dialogueFontStyle = panel.querySelector('[data-lmh="dialogueFontStyle"]');
     const narrationFontStyle = panel.querySelector('[data-lmh="narrationFontStyle"]');
     const importedFontEnabled = panel.querySelector('[data-lmh="importedFontEnabled"]');
@@ -808,6 +833,9 @@ import {
     retrievalCount.value = String(settings.retrievalCount);
     threshold.value = String(settings.memoryThreshold);
     themeMode.value = settings.themeMode;
+    colorPreset.value = COLOR_PRESETS.some((preset) => preset.id === settings.colorPreset)
+      ? settings.colorPreset
+      : 'custom';
     dialogueFontStyle.value = settings.dialogueFontStyle === 'italic' ? 'italic' : 'normal';
     narrationFontStyle.value = settings.narrationFontStyle === 'normal' ? 'normal' : 'italic';
     importedFontEnabled.checked = !!settings.importedFontEnabled;
@@ -851,6 +879,23 @@ import {
     });
     themeMode.addEventListener('change', () => {
       getSettings().themeMode = ['invert', 'custom', 'native'].includes(themeMode.value) ? themeMode.value : 'invert';
+      persistSettings();
+      applyTheme();
+    });
+    colorPreset.addEventListener('change', () => {
+      const settings = getSettings();
+      const preset = COLOR_PRESETS.find((item) => item.id === colorPreset.value);
+      if (preset) {
+        settings.colors = { ...preset.colors };
+        settings.colorPreset = preset.id;
+      } else {
+        settings.colorPreset = 'custom';
+      }
+      settings.themeMode = 'custom';
+      themeMode.value = 'custom';
+      for (const input of panel.querySelectorAll('[data-lmh-color]')) {
+        input.value = safeHex(settings.colors[input.dataset.lmhColor], DEFAULT_SETTINGS.colors[input.dataset.lmhColor]);
+      }
       persistSettings();
       applyTheme();
     });
@@ -940,7 +985,12 @@ import {
       const key = input.dataset.lmhColor;
       input.value = safeHex(settings.colors[key], DEFAULT_SETTINGS.colors[key]);
       input.addEventListener('input', () => {
-        getSettings().colors[key] = safeHex(input.value, DEFAULT_SETTINGS.colors[key]);
+        const current = getSettings();
+        current.colors[key] = safeHex(input.value, DEFAULT_SETTINGS.colors[key]);
+        current.colorPreset = 'custom';
+        current.themeMode = 'custom';
+        colorPreset.value = 'custom';
+        themeMode.value = 'custom';
         persistSettings();
         applyTheme();
       });

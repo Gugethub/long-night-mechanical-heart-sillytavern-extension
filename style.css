@@ -86,7 +86,8 @@
   padding: 0.25em 0.55em;
 }
 
-#jy-lmh-settings select[data-lmh="themeMode"] {
+#jy-lmh-settings select[data-lmh="themeMode"],
+#jy-lmh-settings select[data-lmh="colorPreset"] {
   width: 100%;
   margin: 0.25em 0 0.65em;
 }
@@ -164,6 +165,13 @@ html.jy-lmh-custom #extensions_settings2,
 html.jy-lmh-custom .popup,
 html.jy-lmh-custom .drawer-content,
 html.jy-lmh-custom .inline-drawer-content,
+html.jy-lmh-custom #WorldInfo,
+html.jy-lmh-custom #WorldInfo .world_entry,
+html.jy-lmh-custom #PersonaManagement,
+html.jy-lmh-custom #user_avatar_block,
+html.jy-lmh-custom #user_avatar_block .avatar-container,
+html.jy-lmh-custom #rm_print_characters_block,
+html.jy-lmh-custom #rm_print_characters_block .character_select,
 html.jy-lmh-custom .mes,
 html.jy-lmh-custom .mes_block,
 html.jy-lmh-custom .mes_text {

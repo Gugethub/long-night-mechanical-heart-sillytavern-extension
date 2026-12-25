@@ -8,6 +8,6 @@
   "css": "style.css",
   "generate_interceptor": "longNightMechanicalHeartGenerateInterceptor",
   "author": "Custom",
-  "version": "1.2.0-beta.4",
+  "version": "1.2.0-beta.5",
   "auto_update": false
 }
