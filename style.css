@@ -277,6 +277,16 @@ html.jy-lmh-custom #nonQRFormItems .fa-brands {
   color: var(--jy-lmh-accent-text, #657b91) !important;
 }
 
+/* 底部按钮沿用内容底色和经过对比度校验的强调色，不改动布局或显隐。 */
+html.jy-lmh-custom #leftSendForm :is(#options_button, #extensionsMenuButton),
+html.jy-lmh-custom #rightSendForm :is(#stscript_continue, #stscript_pause, #stscript_stop, #mes_stop, #mes_impersonate, #mes_continue) {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: var(--jy-lmh-accent-text, #657b91) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
 html.jy-lmh-custom #jy-lmh-settings .menu_button {
   color: var(--jy-lmh-accent-text, #657b91) !important;
   background: var(--jy-lmh-surface, #ffffff) !important;
