@@ -909,8 +909,8 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
 /* ✧8b｜底部输入框上沿：与主题同款连续心电图
    作者：Gugethub / 长夜何其多
    波形沿用主题 ✧6 的 64×12 SVG 与 7 秒扫光节奏；颜色跟随调色板、日间反转和酒馆原配色。
-   心电线只贴着 #send_textarea 的顶边，左右端点与输入框对齐，不横贯右侧发送键；
-   输入框原 1px 顶边线隐去，左右下三边圆角边框保持原样。 */
+   心电线只贴着 #send_textarea 的可见顶边断口（酒馆原生 clip-path 裁掉顶部 5px 处），
+   左右端点与圆角断口衔接，不横贯右侧发送键；输入框原 1px 顶边线隐去，左右下三边圆角边框保持原样。 */
 /* 聊天区底边的 1px 直线会落在输入框心电图上方，一并隐去。 */
 #chat:not(#_) {
   border-bottom-color: transparent !important;
@@ -931,33 +931,35 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
 #nonQRFormItems:not(#_) #send_textarea:not(#_):focus {
   border-top-color: transparent !important;
 }
-/* 心电图定位在 #send_form 内：--jy-lmh-ecg-y 是输入框顶边到发送栏顶边的距离，
-   12px 波形的基线向上偏移 6px 后正好落在输入框顶边；左右按发送栏内边距、
-   输入框高度与列间距扣掉右侧发送键，使端点与输入框左右边缘对齐。 */
+/* 心电图定位在 #send_form 内：酒馆原生 #send_textarea 用 clip-path 裁掉顶部
+   --progWidthClip（3px + 2px = 5px），可见边框断口在 rect.top + 5px；
+   --jy-lmh-ecg-y 是这条断口到发送栏顶边的距离（输入框顶边距离 + 5px）。
+   12px 波形的基线向上偏移 6px 后正好落在断口上；左右各内缩 2px，
+   接住被裁开的圆角边框端点，不横贯右侧发送键。 */
 #send_form:not(#_) {
-  --jy-lmh-ecg-y: 9px;
-  --jy-lmh-ecg-left: 10px;
-  --jy-lmh-ecg-right: calc(10px + clamp(35px, 9.6vw, 40px) + 5px);
+  --jy-lmh-ecg-y: 14px;
+  --jy-lmh-ecg-left: 12px;
+  --jy-lmh-ecg-right: calc(12px + clamp(35px, 9.6vw, 40px) + 5px);
 }
 @media (min-width: 769px) {
   #send_form:not(#_) {
-    --jy-lmh-ecg-y: 10px;
-    --jy-lmh-ecg-left: 16px;
-    --jy-lmh-ecg-right: 61px;
+    --jy-lmh-ecg-y: 15px;
+    --jy-lmh-ecg-left: 18px;
+    --jy-lmh-ecg-right: 63px;
   }
 }
 @media (max-width: 380px) {
   #send_form:not(#_) {
-    --jy-lmh-ecg-y: 8px;
-    --jy-lmh-ecg-left: 7px;
-    --jy-lmh-ecg-right: 45px;
+    --jy-lmh-ecg-y: 13px;
+    --jy-lmh-ecg-left: 9px;
+    --jy-lmh-ecg-right: 47px;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #send_form:not(#_) {
-    --jy-lmh-ecg-y: 6px;
-    --jy-lmh-ecg-left: 10px;
-    --jy-lmh-ecg-right: 46px;
+    --jy-lmh-ecg-y: 11px;
+    --jy-lmh-ecg-left: 12px;
+    --jy-lmh-ecg-right: 48px;
   }
 }
 #send_form:not(#_)::before {
