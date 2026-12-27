@@ -150,147 +150,692 @@ html.jy-lmh-invert body iframe {
   filter: invert(1) !important;
 }
 
-/* Custom palette globally replaces the legacy CSS text variables only in custom mode. */
+/* ===== 自定义配色：调色板接管颜色，保留《长夜&机械之心》的机械线稿与层次 =====
+   作者：Gugethub / 长夜何其多
+   只改变颜色、描边与光影；布局、位置、显隐与点击行为全部沿用主题和酒馆原生规则。 */
+
+/* SillyTavern 原生控件（设置页、主题颜色抽屉、标签、复选框、输入框）使用的变量。 */
 html.jy-lmh-custom {
-  --jy-text: var(--jy-lmh-surface-text, #202124);
-  --jy-silver: var(--jy-lmh-surface-text, #202124);
+  --SmartThemeBodyColor: var(--jy-lmh-surface-text, #202124) !important;
+  --SmartThemeQuoteColor: var(--jy-lmh-surface-muted, #202124) !important;
+  --SmartThemeItalicsColor: var(--jy-lmh-surface-muted, #202124) !important;
+  --SmartThemeUnderlineColor: var(--jy-lmh-accent-text, #657b91) !important;
+  --SmartThemeBorderColor: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45) !important;
+  --SmartThemeShadowColor: rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .45) !important;
+  --SmartThemeBlurTintColor: rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .94) !important;
+  --SmartThemeChatTintColor: rgba(var(--jy-lmh-background-rgb, 241, 238, 230), .72) !important;
+  --SmartThemeUserMesBlurTintColor: transparent !important;
+  --SmartThemeBotMesBlurTintColor: transparent !important;
+  --jy-text: var(--jy-lmh-page-text, #202124);
+  --jy-silver: var(--jy-lmh-page-text, #202124);
+  --jy-tick: rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .34);
+  --jy-nav-line: rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .10);
+  --jy10-silver: var(--jy-lmh-surface-text, #202124);
+  --jy10-edge: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .48);
+  --jy10-corner: var(--jy-lmh-accent, #657b91);
+  --jy10-glow: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .22);
+  --jy-lmh-token-color: var(--jy-lmh-page-muted, #b9c0c8);
 }
 
+/* 主题在 #chat 上定义的局部变量，需要同级或更高优先级才能接管。 */
 html.jy-lmh-custom #chat:not(#_) {
-  --jy5-name-silver: var(--jy-lmh-surface-text, #202124);
-  --jy6-text: var(--jy-lmh-surface-text, #202124);
-  --jy6-silver: var(--jy-lmh-surface-text, #202124);
-  --jy6-dialogue: var(--jy-lmh-surface-text, #202124);
-  --jy6-narration: var(--jy-lmh-surface-text, #202124);
-  --jy6-quote: var(--jy-lmh-surface-text, #202124);
-  --jy6-quote-text: var(--jy-lmh-surface-text, #202124);
-  --jy6-quote-bg: var(--jy-lmh-surface, #ffffff);
+  --jy4-ink: var(--jy-lmh-background, #f1eee6);
+  --jy4-silver: var(--jy-lmh-accent, #657b91);
+  --jy4-bright: var(--jy-lmh-page-text, #202124);
+  --jy5-name-silver: var(--jy-lmh-page-text, #202124);
+  --jy5-mark-white: var(--jy-lmh-page-muted, #202124);
+  --jy5-rec-red: var(--jy-lmh-danger, #b5485a);
+  --jy6-silver: var(--jy-lmh-page-text, #202124);
+  --jy6-text: var(--jy-lmh-page-text, #202124);
+  --jy6-dialogue: var(--jy-lmh-page-text, #202124);
+  --jy6-narration: var(--jy-lmh-page-muted, #202124);
+  --jy6-quote: var(--jy-lmh-page-text, #202124);
+  --jy6-quote-bg: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .08);
   --jy6-quote-edge: var(--jy-lmh-accent, #657b91);
-  --jy6-user-quote-bg: var(--jy-lmh-surface, #ffffff);
+  --jy6-user-quote-bg: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .13);
   --jy6-user-quote-border: var(--jy-lmh-accent, #657b91);
-  --jy7-silver: var(--jy-lmh-surface-text, #202124);
+  --jy7-silver: var(--jy-lmh-page-text, #202124);
+  --jy7-edge: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45);
+  --jy7-soft: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .12);
 }
 
+/* ✧3｜页面与聊天区底色 */
 html.jy-lmh-custom body {
   color: var(--jy-lmh-page-text, #202124) !important;
   background-color: var(--jy-lmh-background, #f1eee6) !important;
-  font-weight: 400 !important;
 }
 
-/* Apply the content surface to real SillyTavern panels and the legacy theme's major regions. */
-html.jy-lmh-custom :is(
-  #sheld:not(#_),
-  #top-bar:not(#_),
-  #top-settings-holder:not(#_),
-  #left-nav-panel,
-  .drawer-content,
-  .inline-drawer-content,
-  #chat:not(#_),
-  #form_sheld,
-  #send_form,
-  #nonQRFormItems,
-  #extensions_settings,
-  #extensions_settings2,
-  .popup,
-  #WorldInfo,
-  #WorldInfo .world_entry,
-  #PersonaManagement,
-  #user_avatar_block,
-  #user_avatar_block .avatar-container,
-  #rm_print_characters_block,
-  #rm_print_characters_block .character_select,
-  .mes,
-  .mes_block,
-  .mes_text,
-  #jy-lmh-settings
-) {
+html.jy-lmh-custom #sheld:not(#_) {
+  background-color: var(--jy-lmh-background, #f1eee6) !important;
+}
+
+html.jy-lmh-custom #sheld:not(#_)::before,
+html.jy-lmh-custom #sheld:not(#_)::after {
+  background: repeating-linear-gradient(0deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .26) 0 1px, transparent 1px 9px) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) {
+  background-color: transparent !important;
+  scrollbar-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .55) rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .06);
+}
+
+html.jy-lmh-custom #chat:not(#_)::-webkit-scrollbar-track {
+  background: rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .06) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_)::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--jy-lmh-accent, #657b91), var(--jy-lmh-page-muted, #202124)) !important;
+  border-color: rgba(var(--jy-lmh-background-rgb, 241, 238, 230), .85) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_)::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--jy-lmh-accent-text, #657b91), var(--jy-lmh-accent, #657b91)) !important;
+}
+
+/* 抽屉、弹层与酒馆设置面板：统一内容底色，文字和标签使用可读的 surface-text */
+html.jy-lmh-custom :is(.drawer-content, .popup, #extensions_settings, #extensions_settings2, #WorldInfo, #PersonaManagement, #user_avatar_block, #rm_print_characters_block) {
   color: var(--jy-lmh-surface-text, #202124) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
-  border-color: var(--jy-lmh-accent, #657b91) !important;
+  background-color: var(--jy-lmh-surface, #ffffff) !important;
 }
 
-/* Beat the legacy #chat/.mes !important rules without changing their layout. */
-html.jy-lmh-custom #chat:not(#_) .mes:not(#_),
-html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_block:not(#_),
-html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_) {
+html.jy-lmh-custom :is(.drawer-content, .popup, #extensions_settings, #extensions_settings2) label {
   color: var(--jy-lmh-surface-text, #202124) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
-  border-color: var(--jy-lmh-accent, #657b91) !important;
 }
 
-html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_) {
+html.jy-lmh-custom :is(.inline-drawer-header, .inline-drawer-toggle.inline-drawer-header, .standoutHeader) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface-2, #f0f0f0) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .32) !important;
   text-shadow: none !important;
+}
+
+html.jy-lmh-custom :is(.inline-drawer, .inline-drawer-content) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background-color: transparent !important;
+}
+
+html.jy-lmh-custom :is(.drawer-content, .popup, #extensions_settings, #extensions_settings2) .menu_button:not(.disabled) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background-color: var(--jy-lmh-surface-2, #f0f0f0) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .50) !important;
+  text-shadow: none !important;
+}
+
+html.jy-lmh-custom :is(.drawer-content, .popup, #extensions_settings, #extensions_settings2) .menu_button:not(.disabled):hover {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background-color: var(--jy-lmh-accent-tint, #eceff2) !important;
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+}
+
+html.jy-lmh-custom :is(input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background-color: var(--jy-lmh-surface-2, #f0f0f0) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45) !important;
+  text-shadow: none !important;
+}
+
+html.jy-lmh-custom select option {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background-color: var(--jy-lmh-surface, #ffffff) !important;
+}
+
+html.jy-lmh-custom input[type="checkbox"],
+html.jy-lmh-custom input[type="radio"],
+html.jy-lmh-custom input[type="range"] {
+  accent-color: var(--jy-lmh-accent, #657b91) !important;
+}
+
+/* ✧2｜顶栏：内容底色取代纯黑，图标仍用主题 SVG 遮罩并换成调色板颜色 */
+html.jy-lmh-custom #top-bar:not(#_):not(#_),
+html.jy-lmh-custom #top-settings-holder:not(#_):not(#_) {
+  background-color: var(--jy-lmh-surface, #ffffff) !important;
+}
+
+html.jy-lmh-custom #top-bar:not(#_):not(#_)::after {
+  background-image: linear-gradient(90deg, transparent, var(--jy-lmh-accent, #657b91), transparent) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder:not(#_):not(#_) {
+  border-bottom-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .28) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder:not(#_):not(#_)::after {
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .30) 0 1px, transparent 1px 8px) left bottom / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .30) 0 1px, transparent 1px 2px) left bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--jy-lmh-accent, #657b91), transparent) left top / 100% 1px no-repeat !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):not(#_),
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):not(#_):hover {
+  background-color: var(--jy-lmh-surface, #ffffff) !important;
+  border-right-color: rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .10) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):not(#_):hover {
+  background-color: var(--jy-lmh-surface-2, #f0f0f0) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:has(.openIcon):not(#_):not(#_) {
+  background-color: var(--jy-lmh-surface-3, #e4e4e4) !important;
+  box-shadow: inset 0 -1px 0 var(--jy-lmh-accent, #657b91) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):not(#_) .drawer-icon:not(#_),
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:hover .drawer-icon:not(#_):not(#_) {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+}
+
+html.jy-lmh-custom #top-settings-holder .drawer-toggle:hover .drawer-icon:not(#_):not(#_),
+html.jy-lmh-custom #top-settings-holder .drawer-icon.openIcon:not(#_):not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+}
+
+/* ✧4｜消息卡片与机械表盘头像 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) {
+  background: linear-gradient(180deg, rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .62), rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .40)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .18),
+    inset 0 -1px 0 rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mesAvatarWrapper:not(#_)::before {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+  background:
+    radial-gradient(circle at 100% 50%, var(--jy-lmh-accent, #657b91) 0 2px, transparent 3px),
+    linear-gradient(90deg, transparent, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .78)) left center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .46) 0 1px, transparent 1px 5px) right 8px top 22px / calc(100% - 14px) 4px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .33) 0 1px, transparent 1px 5px) right 8px bottom 20px / calc(100% - 14px) 7px no-repeat !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mesAvatarWrapper:not(#_)::after {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+  background:
+    radial-gradient(circle at 0% 50%, var(--jy-lmh-accent, #657b91) 0 2px, transparent 3px),
+    linear-gradient(270deg, transparent, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .78)) right center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .46) 0 1px, transparent 1px 5px) left 8px top 22px / calc(100% - 14px) 4px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .33) 0 1px, transparent 1px 5px) left 8px bottom 20px / calc(100% - 14px) 7px no-repeat !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .avatar:not(#_) {
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  background-color: var(--jy-lmh-surface, #ffffff) !important;
+  box-shadow:
+    0 0 0 3px var(--jy-lmh-background, #f1eee6),
+    0 0 0 4px var(--jy-lmh-accent, #657b91) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .avatar:not(#_)::before {
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  background-image:
+    repeating-conic-gradient(from -90deg, var(--jy-lmh-accent, #657b91) 0deg .8deg, transparent .8deg 3deg),
+    repeating-conic-gradient(from -90deg, var(--jy-lmh-accent, #657b91) 0deg 1.2deg, transparent 1.2deg 30deg) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .avatar:not(#_)::after {
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  background:
+    repeating-conic-gradient(from 0deg, var(--jy-lmh-accent, #657b91) 0deg 1deg, transparent 1deg 30deg),
+    conic-gradient(from 0deg,
+      transparent 0deg 6deg,
+      var(--jy-lmh-accent, #657b91) 6deg 84deg,
+      transparent 84deg 96deg,
+      var(--jy-lmh-accent, #657b91) 96deg 174deg,
+      transparent 174deg 186deg,
+      var(--jy-lmh-accent, #657b91) 186deg 264deg,
+      transparent 264deg 276deg,
+      var(--jy-lmh-accent, #657b91) 276deg 354deg,
+      transparent 354deg 360deg) !important;
+  box-shadow:
+    0 0 0 2px var(--jy-lmh-background, #f1eee6),
+    0 0 0 3px var(--jy-lmh-accent, #657b91) !important;
+}
+
+/* ✧5｜名字、侧区音轨与 REC */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .ch_name:not(#_)::before {
+  background: linear-gradient(90deg, transparent, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .62)) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .ch_name:not(#_)::after {
+  background: linear-gradient(90deg, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .62), transparent) !important;
 }
 
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .name_text:not(#_),
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_name_text:not(#_) {
+  color: var(--jy-lmh-page-text, #202124) !important;
+  text-shadow: 0 0 8px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .30) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .ch_name:not(#_) .mesIDDisplay:not(:empty):not(#_) {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_)::before {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+  text-shadow: 0 0 3px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .18) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mesAvatarWrapper:not(#_) .mes_timer:not(#_)::before {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+  text-shadow: 0 0 3px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .18) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mesAvatarWrapper:not(#_) .mes_timer:not(#_)::after {
+  color: var(--jy-lmh-danger, #b5485a) !important;
+  text-shadow: 0 0 3px rgba(var(--jy-lmh-danger-rgb, 181, 72, 90), .22) !important;
+  animation: jy-lmh-rec-pulse 3s ease-in-out infinite !important;
+}
+
+@keyframes jy-lmh-rec-pulse {
+  0%, 100% {
+    color: var(--jy-lmh-danger, #b5485a);
+    opacity: .78;
+    text-shadow: 0 0 3px rgba(var(--jy-lmh-danger-rgb, 181, 72, 90), .22);
+  }
+  50% {
+    color: var(--jy-lmh-page-muted, #202124);
+    opacity: .88;
+    text-shadow: 0 0 3px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mesAvatarWrapper:not(#_) .mes_timer:not(#_)::after {
+    animation: none !important;
+    color: var(--jy-lmh-danger, #b5485a) !important;
+  }
+}
+
+/* 操作按钮：圆钮底色、描边与图标全部换成调色板 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button:not(#_),
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_),
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_) {
+  color: var(--jy-lmh-page-text, #202124) !important;
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .50) !important;
+  box-shadow: 0 0 6px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .12) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_) {
+  color: var(--jy-lmh-page-text, #202124) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button:not(#_):hover,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button:not(#_):focus-visible,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button:not(#_):active,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_):hover,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_):focus-visible,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_):active,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_):hover,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_):focus-visible {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background: var(--jy-lmh-accent-tint, #eceff2) !important;
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  box-shadow: 0 0 8px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .24) !important;
+  outline: none !important;
+}
+
+/* 猫头更多键与弯尾编辑键：主题的 SVG 图标原本是固定银白，改用 currentColor + 自备遮罩。 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_)::before,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button.mes_edit:not(#_)::before {
+  background: currentColor !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M3 19c0-4 2-7 6-7 3 0 4 4 7 4s5-2.5 5-5.5c0-3-2-5-4.5-5-1.8 0-3.2 1-4 2.5%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") !important;
+  -webkit-mask-position: center !important;
+  -webkit-mask-repeat: no-repeat !important;
+  -webkit-mask-size: contain !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M3 19c0-4 2-7 6-7 3 0 4 4 7 4s5-2.5 5-5.5c0-3-2-5-4.5-5-1.8 0-3.2 1-4 2.5%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") !important;
+  mask-position: center !important;
+  mask-repeat: no-repeat !important;
+  mask-size: contain !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_)::before {
+  background: currentColor !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 24%22%3E%3Cpath d=%22M4 10 5.5 3 12 7c2-.7 4-.7 6 0l6.5-4L26 10c2 2 3 4 3 7 0 4-5 6-14 6S1 21 1 17c0-3 1-5 3-7Z%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2210%22 cy=%2215%22 r=%220.8%22 fill=%22%23000%22/%3E%3Ccircle cx=%2220%22 cy=%2215%22 r=%220.8%22 fill=%22%23000%22/%3E%3C/svg%3E") !important;
+  -webkit-mask-position: center !important;
+  -webkit-mask-repeat: no-repeat !important;
+  -webkit-mask-size: contain !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 24%22%3E%3Cpath d=%22M4 10 5.5 3 12 7c2-.7 4-.7 6 0l6.5-4L26 10c2 2 3 4 3 7 0 4-5 6-14 6S1 21 1 17c0-3 1-5 3-7Z%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2210%22 cy=%2215%22 r=%220.8%22 fill=%22%23000%22/%3E%3Ccircle cx=%2220%22 cy=%2215%22 r=%220.8%22 fill=%22%23000%22/%3E%3C/svg%3E") !important;
+  mask-position: center !important;
+  mask-repeat: no-repeat !important;
+  mask-size: contain !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .extraMesButtons:not(#_) {
+  background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .55) !important;
+  box-shadow: 0 10px 24px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .35) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .extraMesButtons:not(#_) > .mes_button:not(#_) {
   color: var(--jy-lmh-surface-text, #202124) !important;
+  background: var(--jy-lmh-surface-2, #f0f0f0) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .28) !important;
+}
+
+/* ✧6｜正文、旁白、引用与心电图线 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_) {
+  color: var(--jy-lmh-page-text, #202124) !important;
   text-shadow: none !important;
 }
 
-/* The user's top-bar rules use hard-coded black surfaces and pale masked icons. */
-html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_) {
-  color: var(--jy-lmh-surface-text, #202124) !important;
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_)::before {
+  background-image:
+    linear-gradient(90deg, transparent, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .85), transparent),
+    linear-gradient(rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .72), rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .72)) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text:not(#_)::after {
+  background-image:
+    linear-gradient(180deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .40), rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .04)),
+    linear-gradient(180deg, rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .40), rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .04)) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text em,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text i {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text q {
+  color: var(--jy-lmh-page-text, #202124) !important;
+  background: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10) !important;
+  border-bottom-color: var(--jy-lmh-accent, #657b91) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_text blockquote {
+  color: var(--jy-lmh-page-text, #202124) !important;
+  background: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .08) !important;
+  border-left-color: var(--jy-lmh-accent, #657b91) !important;
+}
+
+/* ✧7｜翻页箭头与页码 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_left:not(#_),
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_right:not(#_) {
+  color: var(--jy-lmh-page-text, #202124) !important;
   background: var(--jy-lmh-surface, #ffffff) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .50) !important;
+  box-shadow: 0 2px 7px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .25) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_left:not(#_):hover,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_right:not(#_):hover,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_left:not(#_):focus-visible,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_right:not(#_):focus-visible {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background: var(--jy-lmh-accent-tint, #eceff2) !important;
   border-color: var(--jy-lmh-accent, #657b91) !important;
 }
 
-html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):hover,
-html.jy-lmh-custom #top-settings-holder .drawer-toggle:has(.openIcon):not(#_) {
-  color: var(--jy-lmh-surface-text, #202124) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
-  box-shadow: none !important;
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipes-counter:not(#_) {
+  color: var(--jy-lmh-page-muted, #202124) !important;
+  text-shadow: none !important;
 }
 
-html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_) .drawer-icon:not(#_),
-html.jy-lmh-custom #top-settings-holder .drawer-toggle:not(#_):hover .drawer-icon:not(#_),
-html.jy-lmh-custom #top-settings-holder .drawer-icon.openIcon:not(#_) {
-  color: var(--jy-lmh-accent-text, #657b91) !important;
+/* 通用细滚动条（桌面端可见，手机端仍由主题隐藏） */
+html.jy-lmh-custom :is(html, body, #sheld, #chat, #extensionsMenu, #extensions_settings, #extensions_settings2, .drawer-content, .inline-drawer-content, .popup-body) {
+  scrollbar-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45) rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .06) !important;
 }
 
-/* Override the legacy black gradient, pale input text and translucent placeholder. */
-html.jy-lmh-custom #send_textarea,
-html.jy-lmh-custom input:not([type="color"]):not([type="checkbox"]):not([type="radio"]),
-html.jy-lmh-custom textarea,
-html.jy-lmh-custom select {
+html.jy-lmh-custom :is(html, body, #sheld, #chat, #extensionsMenu, #extensions_settings, #extensions_settings2, .drawer-content, .inline-drawer-content, .popup-body)::-webkit-scrollbar-thumb {
+  background: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .40) !important;
+}
+
+/* ✧8｜底部星盘控制舱：内容底色 + 强调色刻线 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) {
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10) 0%, transparent 58%),
+    linear-gradient(180deg, var(--jy-lmh-surface, #ffffff) 0%, var(--jy-lmh-surface, #ffffff) 62%, var(--jy-lmh-surface-2, #f0f0f0) 100%) !important;
+  border-top-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .35) !important;
+  box-shadow:
+    0 -10px 26px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .18),
+    inset 0 1px 0 rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10) !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_)::before {
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .25) 12%, var(--jy-lmh-accent, #657b91) 50%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .25) 88%, transparent 100%) !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_)::after {
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .18) 10%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45) 50%, rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .18) 90%, transparent 100%) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .22) 0 1px, transparent 1px 7px) center / 100% 6px no-repeat !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_) #send_textarea {
   color: var(--jy-lmh-surface-text, #202124) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
+  background:
+    radial-gradient(90% 160% at 50% 0%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .08) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .02) 0%, rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .06) 100%),
+    var(--jy-lmh-background, #f1eee6) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .40) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10),
+    inset 0 0 14px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .12) !important;
+  text-shadow: none !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_) #send_textarea::placeholder {
+  color: var(--jy-lmh-surface-muted, #202124) !important;
+  opacity: .72 !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_) #send_textarea:focus {
   border-color: var(--jy-lmh-accent, #657b91) !important;
-  text-shadow: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .14),
+    inset 0 0 14px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .10),
+    0 0 10px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .18) !important;
 }
 
-html.jy-lmh-custom #send_textarea::placeholder {
+/* 发送键：强调色实心圆钮 + 外圈双环，待机时退回中性色 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #send_but:not(#_) {
+  color: var(--jy-lmh-on-accent, #ffffff) !important;
+  border-color: rgba(var(--jy-lmh-on-accent-rgb, 255, 255, 255), .60) !important;
+  background:
+    radial-gradient(circle at 50% 32%, rgba(var(--jy-lmh-on-accent-rgb, 255, 255, 255), .22) 0%, rgba(var(--jy-lmh-on-accent-rgb, 255, 255, 255), .04) 45%, transparent 70%),
+    linear-gradient(180deg, var(--jy-lmh-accent, #657b91) 0%, var(--jy-lmh-accent-deep, #50637a) 100%) !important;
+  box-shadow:
+    inset 0 0 8px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .35),
+    0 0 0 3px var(--jy-lmh-surface, #ffffff),
+    0 0 0 3.6px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45),
+    0 0 12px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .28) !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #send_but:not(#_)::before {
+  filter: drop-shadow(0 0 4px rgba(var(--jy-lmh-on-accent-rgb, 255, 255, 255), .35)) !important;
+}
+
+html.jy-lmh-custom #send_form.no-connection #nonQRFormItems:not(#_) #rightSendForm #send_but.displayNone:not(#_) {
+  display: flex !important;
+  pointer-events: none !important;
+  cursor: not-allowed !important;
+  color: var(--jy-lmh-surface-muted, #202124) !important;
+  border-color: rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .22) !important;
+  background: radial-gradient(circle at 50% 35%, var(--jy-lmh-surface-3, #e4e4e4) 0%, var(--jy-lmh-surface-2, #f0f0f0) 100%) !important;
+  box-shadow:
+    inset 0 0 8px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .20),
+    0 0 0 3px var(--jy-lmh-surface, #ffffff),
+    0 0 0 3.5px rgba(var(--jy-lmh-surface-text-rgb, 32, 33, 36), .18) !important;
+}
+
+html.jy-lmh-custom #send_form.no-connection #nonQRFormItems:not(#_) #rightSendForm #send_but.displayNone:not(#_)::before {
+  filter: none !important;
+}
+
+/* 生成/滑动中：发送键让位给停止键。只隐藏发送键本身、保留它的占位，
+   避免后面的旋钮被 flex 挤到输入行；继续与替身发言按酒馆原生规则收起。 */
+html.jy-lmh-custom body:is([data-generating="true"], [data-swiping="true"]) #nonQRFormItems:not(#_) #rightSendForm #send_but:not(#_) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.jy-lmh-custom body:is([data-generating="true"], [data-swiping="true"]) #nonQRFormItems:not(#_) :is(#rightSendForm #mes_continue, #rightSendForm #mes_impersonate):not(#_) {
+  display: none !important;
+}
+
+/* 下排星盘旋钮：先给统一的中性底，再逐个按钮区分角色 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) :is(#leftSendForm #options_button, #leftSendForm #extensionsMenuButton, #rightSendForm #stscript_continue, #rightSendForm #stscript_pause, #rightSendForm #stscript_stop, #rightSendForm #mes_impersonate, #rightSendForm #mes_continue, #rightSendForm #mes_stop) {
   color: var(--jy-lmh-surface-text, #202124) !important;
-  opacity: 1 !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .42) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10), transparent 62%), var(--jy-lmh-surface-2, #f0f0f0) !important;
+  box-shadow:
+    inset 0 0 6px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .18),
+    0 0 0 2px var(--jy-lmh-surface, #ffffff),
+    0 0 0 2.5px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .25) !important;
 }
 
-html.jy-lmh-custom #nonQRFormItems #options_button,
-html.jy-lmh-custom #nonQRFormItems #send_but,
-html.jy-lmh-custom #nonQRFormItems #mes_continue,
-html.jy-lmh-custom #nonQRFormItems #mes_impersonate {
-  color: var(--jy-lmh-accent-text, #657b91) !important;
+/* 选项：中性机械旋钮 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #leftSendForm #options_button:not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .42) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10), transparent 62%), var(--jy-lmh-surface-2, #f0f0f0) !important;
 }
 
-html.jy-lmh-custom #nonQRFormItems .fa-solid,
-html.jy-lmh-custom #nonQRFormItems .fa-regular,
-html.jy-lmh-custom #nonQRFormItems .fa-brands {
+/* 扩展菜单：强调色淡染 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #leftSendForm #extensionsMenuButton:not(#_) {
   color: var(--jy-lmh-accent-text, #657b91) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .58) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .22), transparent 64%), var(--jy-lmh-accent-tint, #eceff2) !important;
 }
 
-/* 底部按钮沿用内容底色和经过对比度校验的强调色，不改动布局或显隐。 */
-html.jy-lmh-custom #leftSendForm :is(#options_button, #extensionsMenuButton),
-html.jy-lmh-custom #rightSendForm :is(#stscript_continue, #stscript_pause, #stscript_stop, #mes_stop, #mes_impersonate, #mes_continue) {
+/* 继续 / 播放：强调色加强，最容易一眼认出 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #stscript_continue:not(#_) {
   color: var(--jy-lmh-accent-text, #657b91) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
-  border-color: var(--jy-lmh-accent-text, #657b91) !important;
-  box-shadow: none !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .74) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .30), transparent 66%), var(--jy-lmh-accent-tint, #eceff2) !important;
+}
+
+/* 暂停：强调色描边 + 中性底，和播放区分 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #stscript_pause:not(#_) {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .58) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .16), transparent 64%), var(--jy-lmh-surface-2, #f0f0f0) !important;
+}
+
+/* 停止：信号红（按明暗底自动压深或提亮，和强调色按钮区分） */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #stscript_stop:not(#_),
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #mes_stop:not(#_) {
+  color: var(--jy-lmh-danger-text, #b5485a) !important;
+  border-color: rgba(var(--jy-lmh-danger-rgb, 181, 72, 90), .65) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-danger-rgb, 181, 72, 90), .24), transparent 65%), var(--jy-lmh-danger-tint, #f5e4e6) !important;
+}
+
+/* 替身发言（impersonate）：强调色描边 + 中性底 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #mes_impersonate:not(#_) {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .58) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .14), transparent 64%), var(--jy-lmh-surface-2, #f0f0f0) !important;
+}
+
+/* 继续生成（mes_continue）：略深一档的中性底，与播放/暂停区分 */
+html.jy-lmh-custom #nonQRFormItems:not(#_) #rightSendForm #mes_continue:not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .48) !important;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .12), transparent 64%), var(--jy-lmh-surface-3, #e4e4e4) !important;
+}
+
+html.jy-lmh-custom #nonQRFormItems:not(#_) :is(#leftSendForm #options_button, #leftSendForm #extensionsMenuButton, #rightSendForm #stscript_continue, #rightSendForm #stscript_pause, #rightSendForm #stscript_stop, #rightSendForm #mes_impersonate, #rightSendForm #mes_continue, #rightSendForm #mes_stop):not(#_):hover,
+html.jy-lmh-custom #nonQRFormItems:not(#_) :is(#leftSendForm #options_button, #leftSendForm #extensionsMenuButton, #rightSendForm #stscript_continue, #rightSendForm #stscript_pause, #rightSendForm #stscript_stop, #rightSendForm #mes_impersonate, #rightSendForm #mes_continue, #rightSendForm #mes_stop):not(#_):focus-visible {
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  box-shadow:
+    inset 0 0 6px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .18),
+    0 0 0 2px var(--jy-lmh-surface, #ffffff),
+    0 0 0 2.5px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .45),
+    0 0 8px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .24) !important;
+}
+
+/* ✧10 / ✧12｜编辑态工具栏、角色与 Persona 列表头像 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .menu_button:not(#_) {
+  color: var(--jy-lmh-surface-text, #202124) !important;
+  background: linear-gradient(145deg, var(--jy-lmh-surface-2, #f0f0f0), var(--jy-lmh-surface, #ffffff)) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .50) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .55),
+    inset 0 -1px 2px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .22),
+    0 2px 5px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .20) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .menu_button:not(#_)::before {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background-image: linear-gradient(180deg, var(--jy-lmh-accent-text, #657b91) 0%, var(--jy-lmh-accent, #657b91) 55%, var(--jy-lmh-accent-text, #657b91) 100%) !important;
+  -webkit-text-fill-color: transparent !important;
   text-shadow: none !important;
+  filter: none !important;
 }
 
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .mes_edit_done:not(#_) {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  background: linear-gradient(145deg, var(--jy-lmh-accent-tint, #eceff2), var(--jy-lmh-surface, #ffffff)) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .70) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .mes_edit_delete:not(#_) {
+  color: var(--jy-lmh-danger-text, #b5485a) !important;
+  border-color: rgba(var(--jy-lmh-danger-rgb, 181, 72, 90), .55) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .mes_edit_cancel:not(#_) {
+  color: var(--jy-lmh-danger-text, #b5485a) !important;
+  background: linear-gradient(145deg, var(--jy-lmh-danger-tint, #f5e4e6), var(--jy-lmh-surface, #ffffff)) !important;
+  border-color: rgba(var(--jy-lmh-danger-rgb, 181, 72, 90), .60) !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .menu_button:not(#_):hover,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .menu_button:not(#_):focus-visible {
+  color: var(--jy-lmh-accent-text, #657b91) !important;
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .55),
+    0 0 9px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .24) !important;
+  outline: none !important;
+}
+
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .menu_button:not(#_):hover::before,
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_edit_buttons > .menu_button:not(#_):focus-visible::before {
+  filter: brightness(1.12) drop-shadow(0 0 3px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .40)) !important;
+}
+
+html.jy-lmh-custom #right-nav-panel .hotswap > .avatar.interactable.character_select,
+html.jy-lmh-custom #rm_print_characters_block .character_select > .avatar,
+html.jy-lmh-custom #user_avatar_block .avatar-container > .avatar,
+html.jy-lmh-custom #persona_connections_list > .avatar.interactable {
+  outline-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .48) !important;
+  box-shadow:
+    0 0 0 1px var(--jy-lmh-background, #f1eee6),
+    0 0 0 3px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .22),
+    0 3px 10px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .32) !important;
+}
+
+html.jy-lmh-custom #right-nav-panel .hotswap > .avatar.interactable.character_select::before,
+html.jy-lmh-custom #rm_print_characters_block .character_select > .avatar::before,
+html.jy-lmh-custom #user_avatar_block .avatar-container > .avatar::before,
+html.jy-lmh-custom #persona_connections_list > .avatar.interactable::before {
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .40) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .35) !important;
+}
+
+html.jy-lmh-custom #rm_print_characters_block .character_select > .avatar > img {
+  border-color: var(--jy-lmh-accent, #657b91) !important;
+  outline-color: var(--jy-lmh-accent, #657b91) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .60),
+    inset 0 -1px 2px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .55),
+    0 0 0 1px var(--jy-lmh-background, #f1eee6),
+    0 0 0 2px var(--jy-lmh-accent, #657b91),
+    0 0 0 3px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .40),
+    0 2px 7px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .35) !important;
+}
+
+/* 插件设置面板中的按钮 */
 html.jy-lmh-custom #jy-lmh-settings .menu_button {
   color: var(--jy-lmh-accent-text, #657b91) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
-  border-color: var(--jy-lmh-accent, #657b91) !important;
+  background-color: var(--jy-lmh-surface-2, #f0f0f0) !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .55) !important;
+  text-shadow: none !important;
+}
+
+html.jy-lmh-custom #jy-lmh-settings .jy-lmh-section {
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .32) !important;
+  background-color: rgba(var(--jy-lmh-surface-rgb, 255, 255, 255), .55) !important;
 }
 
 /* Touch-first clients get larger controls without changing the desktop layout. */
@@ -352,7 +897,7 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
   position: static !important;
   display: inline !important;
   vertical-align: middle !important;
-  color: #b9c0c8 !important;
+  color: var(--jy-lmh-token-color, #b9c0c8) !important;
   opacity: .85 !important;
   font-size: 10px !important;
   line-height: 1 !important;
@@ -362,5 +907,53 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
 @supports (padding: max(0px)) {
   #jy-lmh-settings {
     padding-bottom: max(0.5em, env(safe-area-inset-bottom, 0px));
+  }
+}
+/* ✧6b｜聊天区顶部：与主题同款连续心电图分隔线 + 上边距
+   作者：Gugethub / 长夜何其多
+   波形沿用主题 ✧6 的 64×12 SVG 与扫光节奏；颜色跟随调色板、日间反转和酒馆原配色。
+   伪元素作为 #chat 的首个弹性子项占位，随消息一起滚动，不遮挡左右竖刻度与消息内分隔线。 */
+#chat:not(#_):has(> .mes) {
+  --jy-lmh-ecg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 12'%3E%3Cpath fill='none' stroke='white' stroke-width='1.4' d='M0 6h12l3-5 4 10 3-5h9l2-3 3 6 2-3h23'/%3E%3C/svg%3E");
+  /* 手机端顶栏与聊天区起点对齐；桌面/横屏在下方媒体查询里补足顶栏高度。 */
+  padding-top: max(8px, calc(8px + var(--jy-bar-h, 0px) - var(--topBarBlockSize, 0px))) !important;
+}
+@media (min-width: 701px) {
+  #chat:not(#_):has(> .mes) {
+    /* 主题桌面/横屏顶栏由空顶条与按钮栏上下两层组成，线要落在按钮栏下沿之后。 */
+    padding-top: max(8px, calc(8px + var(--jy-bar-h, 0px) + var(--jy-bar-inner, 0px) - var(--topBarBlockSize, 0px))) !important;
+  }
+}
+#chat:not(#_):has(> .mes)::before {
+  content: "";
+  display: block;
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: 12px;
+  margin: 0 clamp(14px, 3.2vw, 34px) 12px;
+  background-image:
+    linear-gradient(90deg, transparent, var(--jy-lmh-ecg-sweep, rgba(255, 255, 255, .88)), transparent),
+    linear-gradient(var(--jy-lmh-ecg-line, rgba(215, 224, 232, .72)), var(--jy-lmh-ecg-line, rgba(215, 224, 232, .72)));
+  background-size: 180px 100%, 100% 100%;
+  background-position: -45% 0, 0 0;
+  background-repeat: no-repeat;
+  -webkit-mask: var(--jy-lmh-ecg) left center / 58px 10px repeat-x;
+          mask: var(--jy-lmh-ecg) left center / 58px 10px repeat-x;
+  opacity: .86;
+  animation: jy-lmh-ecg-sweep 7s linear infinite;
+  pointer-events: none;
+}
+html.jy-lmh-custom #chat:not(#_):has(> .mes) {
+  --jy-lmh-ecg-line: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .62);
+  --jy-lmh-ecg-sweep: rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .88);
+}
+@keyframes jy-lmh-ecg-sweep {
+  from { background-position: -45% 0, 0 0; }
+  to   { background-position: 145% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chat:not(#_):has(> .mes)::before {
+    animation: none;
+    background-position: 0 0, 0 0;
   }
 }

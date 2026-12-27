@@ -171,6 +171,87 @@ import {
     return blackContrast >= whiteContrast ? '#000000' : '#ffffff';
   }
 
+  // 自定义配色需要一套完整的派生色：主题的机械线稿、描边、装饰文字和各个按钮
+  // 都从 background / surface / text / accent 四个输入推导，避免出现与底色同色的硬编码。
+  function hexToRgb(hex) {
+    const value = safeHex(hex, '#000000').slice(1);
+    return {
+      r: Number.parseInt(value.slice(0, 2), 16),
+      g: Number.parseInt(value.slice(2, 4), 16),
+      b: Number.parseInt(value.slice(4, 6), 16),
+    };
+  }
+
+  function rgbToHex({ r, g, b }) {
+    const toChannel = (channel) => Math.max(0, Math.min(255, Math.round(channel)))
+      .toString(16)
+      .padStart(2, '0');
+    return `#${toChannel(r)}${toChannel(g)}${toChannel(b)}`;
+  }
+
+  function mixHex(foreground, background, weight = 0.5) {
+    const fg = hexToRgb(foreground);
+    const bg = hexToRgb(background);
+    const ratio = Math.max(0, Math.min(1, weight));
+    return rgbToHex({
+      r: (fg.r * ratio) + (bg.r * (1 - ratio)),
+      g: (fg.g * ratio) + (bg.g * (1 - ratio)),
+      b: (fg.b * ratio) + (bg.b * (1 - ratio)),
+    });
+  }
+
+  function rgbTriplet(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    return `${r}, ${g}, ${b}`;
+  }
+
+  // 在保留色相的前提下逐步靠近前景色，直到达到 4.5:1 的正文对比度。
+  function readableMix(foreground, background, weight = 0.78, minimum = 4.5) {
+    let ratio = Math.max(0, Math.min(1, weight));
+    let color = mixHex(foreground, background, ratio);
+    while (contrastRatio(color, background) < minimum && ratio < 1) {
+      ratio = Math.min(1, ratio + 0.04);
+      color = mixHex(foreground, background, ratio);
+    }
+    return color;
+  }
+
+  // 停止/录音色始终保留信号红：浅底压深、深底提亮，只与底色轻微相融，
+  // 保证和强调色按钮一眼可分，同时对比度不低于 4.5:1。
+  function accentDanger(surface) {
+    const base = relativeLuminance(surface) < 0.4 ? '#ef8b97' : '#b23848';
+    return readableMix(base, surface, 0.92, 4.5);
+  }
+
+  const THEME_COLOR_VARS = [
+    '--jy-lmh-background',
+    '--jy-lmh-surface',
+    '--jy-lmh-page-text',
+    '--jy-lmh-surface-text',
+    '--jy-lmh-text',
+    '--jy-lmh-accent',
+    '--jy-lmh-accent-text',
+    '--jy-lmh-on-accent',
+    '--jy-lmh-page-muted',
+    '--jy-lmh-surface-muted',
+    '--jy-lmh-surface-2',
+    '--jy-lmh-surface-3',
+    '--jy-lmh-accent-tint',
+    '--jy-lmh-accent-deep',
+    '--jy-lmh-danger',
+    '--jy-lmh-danger-text',
+    '--jy-lmh-danger-tint',
+    '--jy-lmh-background-rgb',
+    '--jy-lmh-surface-rgb',
+    '--jy-lmh-page-text-rgb',
+    '--jy-lmh-surface-text-rgb',
+    '--jy-lmh-accent-rgb',
+    '--jy-lmh-accent-text-rgb',
+    '--jy-lmh-on-accent-rgb',
+    '--jy-lmh-danger-rgb',
+    '--jy-lmh-shadow-rgb',
+  ];
+
   function applyTypography(settings = getSettings()) {
     const root = document.documentElement;
     if (!root) return;
@@ -330,16 +411,47 @@ import {
     const surface = safeHex(settings.colors.surface, DEFAULT_SETTINGS.colors.surface);
     const preferredText = safeHex(settings.colors.text, DEFAULT_SETTINGS.colors.text);
     const accent = safeHex(settings.colors.accent, DEFAULT_SETTINGS.colors.accent);
+    const pageText = readableColor(preferredText, background);
+    const surfaceText = readableColor(preferredText, surface);
+    const accentText = readableColor(accent, surface);
+    const onAccent = readableColor(surface, accent);
+    const danger = accentDanger(surface);
+    const dangerText = readableColor(danger, surface);
+    const pageMuted = readableMix(pageText, background, 0.78);
+    const surfaceMuted = readableMix(surfaceText, surface, 0.78);
+    const shadowRgb = relativeLuminance(background) > 0.45 ? rgbTriplet(pageText) : '0, 0, 0';
 
     root.classList.toggle('jy-lmh-invert', mode === 'invert');
     root.classList.toggle('jy-lmh-custom', mode === 'custom');
-    root.style.setProperty('--jy-lmh-background', background);
-    root.style.setProperty('--jy-lmh-surface', surface);
-    root.style.setProperty('--jy-lmh-page-text', readableColor(preferredText, background));
-    root.style.setProperty('--jy-lmh-surface-text', readableColor(preferredText, surface));
-    root.style.setProperty('--jy-lmh-text', readableColor(preferredText, surface));
-    root.style.setProperty('--jy-lmh-accent', accent);
-    root.style.setProperty('--jy-lmh-accent-text', readableColor(accent, surface));
+    const palette = {
+      '--jy-lmh-background': background,
+      '--jy-lmh-surface': surface,
+      '--jy-lmh-page-text': pageText,
+      '--jy-lmh-surface-text': surfaceText,
+      '--jy-lmh-text': surfaceText,
+      '--jy-lmh-accent': accent,
+      '--jy-lmh-accent-text': accentText,
+      '--jy-lmh-on-accent': onAccent,
+      '--jy-lmh-page-muted': pageMuted,
+      '--jy-lmh-surface-muted': surfaceMuted,
+      '--jy-lmh-surface-2': mixHex(surfaceText, surface, 0.06),
+      '--jy-lmh-surface-3': mixHex(surfaceText, surface, 0.12),
+      '--jy-lmh-accent-tint': mixHex(accent, surface, 0.10),
+      '--jy-lmh-accent-deep': mixHex(accent, '#000000', 0.82),
+      '--jy-lmh-danger': danger,
+      '--jy-lmh-danger-text': dangerText,
+      '--jy-lmh-danger-tint': mixHex(danger, surface, 0.10),
+      '--jy-lmh-background-rgb': rgbTriplet(background),
+      '--jy-lmh-surface-rgb': rgbTriplet(surface),
+      '--jy-lmh-page-text-rgb': rgbTriplet(pageText),
+      '--jy-lmh-surface-text-rgb': rgbTriplet(surfaceText),
+      '--jy-lmh-accent-rgb': rgbTriplet(accent),
+      '--jy-lmh-accent-text-rgb': rgbTriplet(accentText),
+      '--jy-lmh-on-accent-rgb': rgbTriplet(onAccent),
+      '--jy-lmh-danger-rgb': rgbTriplet(danger),
+      '--jy-lmh-shadow-rgb': shadowRgb,
+    };
+    for (const [property, value] of Object.entries(palette)) root.style.setProperty(property, value);
     applyTypography(settings);
   }
 
@@ -1156,7 +1268,7 @@ import {
     clearPrompt();
     clearActiveFont();
     document.documentElement?.classList.remove('jy-lmh-invert', 'jy-lmh-custom');
-    for (const property of ['--jy-lmh-background', '--jy-lmh-surface', '--jy-lmh-text', '--jy-lmh-accent', '--jy-lmh-dialogue-font-style', '--jy-lmh-narration-font-style', '--jy-lmh-chat-font-family']) {
+    for (const property of [...THEME_COLOR_VARS, '--jy-lmh-dialogue-font-style', '--jy-lmh-narration-font-style', '--jy-lmh-chat-font-family']) {
       document.documentElement?.style.removeProperty(property);
     }
     document.getElementById(UI_ID)?.remove();
