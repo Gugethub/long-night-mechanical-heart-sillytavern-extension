@@ -906,37 +906,59 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
     padding-bottom: max(0.5em, env(safe-area-inset-bottom, 0px));
   }
 }
-/* ✧8b｜底部发送框上沿：与主题同款连续心电图分隔线
+/* ✧8b｜底部输入框上沿：与主题同款连续心电图
    作者：Gugethub / 长夜何其多
    波形沿用主题 ✧6 的 64×12 SVG 与 7 秒扫光节奏；颜色跟随调色板、日间反转和酒馆原配色。
-   心电线画在 #send_form 的顶边伪元素上，仅加高发送栏上内边距，两排输入与按钮布局不变。 */
-#nonQRFormItems:not(#_) {
-  padding-top: 16px !important;
-  border-top-color: transparent !important;
-}
-/* 聊天区底边的 1px 直线会贴在心电图上方，一并隐去，让心电线单独做分隔。 */
+   心电线只贴着 #send_textarea 的顶边，左右端点与输入框对齐，不横贯右侧发送键；
+   输入框原 1px 顶边线隐去，左右下三边圆角边框保持原样。 */
+/* 聊天区底边的 1px 直线会落在输入框心电图上方，一并隐去。 */
 #chat:not(#_) {
   border-bottom-color: transparent !important;
 }
-/* 酒馆原生在输入框聚焦时给发送栏加 1px 焦点描边，会贴在心电图上方形成直线；由心电线接替。 */
+/* 酒馆原生在输入框聚焦时给发送栏加 1px 焦点描边，会形成多余直线；由心电线接替。 */
 #send_form:not(#_):has(#send_textarea:focus-visible) {
   outline: none !important;
 }
-@media (min-width: 769px) {
-  #nonQRFormItems:not(#_) { padding-top: 18px !important; }
-}
-@media (max-width: 380px) {
-  #nonQRFormItems:not(#_) { padding-top: 15px !important; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  #nonQRFormItems:not(#_) { padding-top: 15px !important; }
-}
-/* 隐藏主题原来压在顶边的 1px 直高光线，由心电图线接替。 */
+/* 发送栏顶边的主题直高光线保持隐去，避免与输入框上沿心电图叠成两条线。 */
 #nonQRFormItems:not(#_)::before {
   opacity: 0 !important;
 }
-html.jy-lmh-custom #nonQRFormItems:not(#_) {
+#nonQRFormItems:not(#_):not(#__) {
   border-top-color: transparent !important;
+}
+/* 输入框自身顶边隐去，只保留左右下三边的圆角边框。 */
+#nonQRFormItems:not(#_) #send_textarea:not(#_),
+#nonQRFormItems:not(#_) #send_textarea:not(#_):focus {
+  border-top-color: transparent !important;
+}
+/* 心电图定位在 #send_form 内：--jy-lmh-ecg-y 是输入框顶边到发送栏顶边的距离，
+   12px 波形的基线向上偏移 6px 后正好落在输入框顶边；左右按发送栏内边距、
+   输入框高度与列间距扣掉右侧发送键，使端点与输入框左右边缘对齐。 */
+#send_form:not(#_) {
+  --jy-lmh-ecg-y: 9px;
+  --jy-lmh-ecg-left: 10px;
+  --jy-lmh-ecg-right: calc(10px + clamp(35px, 9.6vw, 40px) + 5px);
+}
+@media (min-width: 769px) {
+  #send_form:not(#_) {
+    --jy-lmh-ecg-y: 10px;
+    --jy-lmh-ecg-left: 16px;
+    --jy-lmh-ecg-right: 61px;
+  }
+}
+@media (max-width: 380px) {
+  #send_form:not(#_) {
+    --jy-lmh-ecg-y: 8px;
+    --jy-lmh-ecg-left: 7px;
+    --jy-lmh-ecg-right: 45px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #send_form:not(#_) {
+    --jy-lmh-ecg-y: 6px;
+    --jy-lmh-ecg-left: 10px;
+    --jy-lmh-ecg-right: 46px;
+  }
 }
 #send_form:not(#_)::before {
   --jy-lmh-ecg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 12'%3E%3Cpath fill='none' stroke='white' stroke-width='1.4' d='M0 6h12l3-5 4 10 3-5h9l2-3 3 6 2-3h23'/%3E%3C/svg%3E");
@@ -944,9 +966,9 @@ html.jy-lmh-custom #nonQRFormItems:not(#_) {
   --jy-lmh-ecg-sweep: rgba(255, 255, 255, .88);
   content: "";
   position: absolute;
-  top: 0;
-  left: 14px;
-  right: 14px;
+  top: calc(var(--jy-lmh-ecg-y) - 6px);
+  left: var(--jy-lmh-ecg-left);
+  right: var(--jy-lmh-ecg-right);
   height: 12px;
   background-image:
     linear-gradient(90deg, transparent, var(--jy-lmh-ecg-sweep), transparent),
