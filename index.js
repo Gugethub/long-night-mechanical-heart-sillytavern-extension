@@ -67,6 +67,8 @@ import {
   const FONT_RECORD_KEY = 'chat-font';
   const FONT_FACE_NAME = 'JYLongNightImportedFont';
   const MAX_FONT_BYTES = 12 * 1024 * 1024;
+  const PLUGIN_VERSION_FALLBACK = '1.2.0-beta.11';
+  const PLUGIN_REPOSITORY_URL = 'https://github.com/Gugethub/long-night-mechanical-heart-sillytavern-extension';
   const FONT_FORMATS = {
     woff2: { mime: 'font/woff2', format: 'woff2' },
     woff: { mime: 'font/woff', format: 'woff' },
@@ -505,6 +507,209 @@ import {
     }
   }
 
+  function getPluginFolderName() {
+    try {
+      const url = new URL(import.meta.url);
+      const segments = url.pathname.split('/').filter(Boolean);
+      if (segments.length < 2) return '';
+      return decodeURIComponent(segments[segments.length - 2]);
+    } catch {
+      return '';
+    }
+  }
+  function getPluginRequestHeaders() {
+    const context = getContext();
+    if (typeof context?.getRequestHeaders === 'function') {
+      try {
+        return context.getRequestHeaders();
+      } catch {
+        // Fall through to the manual header fallback.
+      }
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    try {
+      const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+        || globalThis.csrf_token
+        || '';
+      if (token) headers['X-CSRF-Token'] = String(token);
+    } catch {
+      // CSRF token is optional when the server does not require it.
+    }
+    return headers;
+  }
+  async function getExtensionScope(extensionName) {
+    if (!extensionName) return null;
+    try {
+      const response = await fetch('/api/extensions/discover', {
+        headers: getPluginRequestHeaders(),
+      });
+      if (!response.ok) return null;
+      const extensions = await response.json();
+      if (!Array.isArray(extensions)) return null;
+      const match = extensions.find((item) => item
+        && (item.name === `third-party/${extensionName}` || item.name === extensionName));
+      if (match?.type === 'global') return true;
+      if (match?.type === 'local') return false;
+    } catch {
+      // Discovery is only a hint; the update request still has a local/global fallback.
+    }
+    return null;
+  }
+  async function requestExtensionUpdate(extensionName, global) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 120000) : null;
+    try {
+      const response = await fetch('/api/extensions/update', {
+        method: 'POST',
+        headers: getPluginRequestHeaders(),
+        body: JSON.stringify({ extensionName, global: !!global }),
+        signal: controller?.signal,
+      });
+      const text = await response.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = null;
+      }
+      return { response, text, data };
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  }
+  async function isNonGitExtension(extensionName, global) {
+    try {
+      const response = await fetch('/api/extensions/version', {
+        method: 'POST',
+        headers: getPluginRequestHeaders(),
+        body: JSON.stringify({ extensionName, global: !!global }),
+      });
+      if (!response.ok) return false;
+      const data = await response.json();
+      return !data?.currentCommitHash && !data?.currentBranchName;
+    } catch {
+      return false;
+    }
+  }
+  function setUpdateStatus(panel, message, tone = '') {
+    const status = panel.querySelector('[data-lmh="updateStatus"]');
+    if (!status) return;
+    status.textContent = message;
+    if (tone) status.dataset.tone = tone;
+    else delete status.dataset.tone;
+  }
+  async function loadPluginVersion(panel) {
+    const version = panel.querySelector('[data-lmh="pluginVersion"]');
+    if (!version) return;
+    try {
+      const manifestUrl = new URL(`./manifest.json?t=${Date.now()}`, import.meta.url).href;
+      const response = await fetch(manifestUrl, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Manifest request failed');
+      const manifest = await response.json();
+      if (manifest?.version) version.textContent = `当前版本 v${manifest.version}`;
+    } catch {
+      version.textContent = `当前版本 v${PLUGIN_VERSION_FALLBACK}`;
+    }
+  }
+  async function copyRepositoryLink() {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(PLUGIN_REPOSITORY_URL);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = PLUGIN_REPOSITORY_URL;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        const copied = document.execCommand('copy');
+        input.remove();
+        if (!copied) throw new Error('Copy command failed');
+      }
+      toast('success', '仓库链接已复制。');
+    } catch {
+      toast('warning', '复制失败，请手动选择并复制仓库链接。');
+    }
+  }
+  async function updatePluginFromPanel(panel) {
+    const button = panel.querySelector('[data-lmh-action="updatePlugin"]');
+    const reloadButton = panel.querySelector('[data-lmh-action="reloadPlugin"]');
+    if (!button || button.dataset.busy === '1') return;
+    button.dataset.busy = '1';
+    button.disabled = true;
+    if (reloadButton) reloadButton.hidden = true;
+    button.textContent = '检查更新中…';
+    setUpdateStatus(panel, '正在检查 GitHub 更新…');
+
+    const extensionName = getPluginFolderName();
+    let global = null;
+    try {
+      if (!extensionName) throw new Error('无法识别插件安装目录，请刷新页面后重试。');
+      global = await getExtensionScope(extensionName);
+      let result = await requestExtensionUpdate(extensionName, global === true);
+      if (!result.response.ok && result.response.status === 404 && global === null) {
+        global = true;
+        result = await requestExtensionUpdate(extensionName, true);
+      }
+      if (!result.response.ok) {
+        let message;
+        if (result.response.status === 403) {
+          message = '当前账号没有权限更新此插件（全局扩展需要管理员权限）。';
+        } else if (result.response.status === 404) {
+          message = '找不到插件安装目录，可能安装位置已变化，请刷新页面或重新安装。';
+        } else if (result.response.status === 400) {
+          message = '酒馆没有识别到插件目录名，请刷新页面后重试。';
+        } else {
+          const nonGit = await isNonGitExtension(extensionName, global === true);
+          if (nonGit) {
+            message = '当前安装不是 Git 仓库，无法一键更新。请用仓库地址重新安装，或手动覆盖文件。';
+          } else {
+            const detail = String(result.text || '').trim();
+            message = detail && !/^Internal Server Error/i.test(detail)
+              ? detail
+              : '更新失败，请检查网络或查看酒馆服务端日志后重试。';
+          }
+        }
+        setUpdateStatus(panel, message, 'error');
+        toast('error', message);
+        button.textContent = '更新插件';
+        button.disabled = false;
+        return;
+      }
+
+      const data = result.data || {};
+      const shortHash = data.shortCommitHash ? String(data.shortCommitHash) : '';
+      if (data.isUpToDate) {
+        const text = shortHash ? `已是最新版本（${shortHash}）` : '已是最新版本';
+        button.textContent = text;
+        button.disabled = false;
+        setUpdateStatus(panel, `GitHub 最新提交 ${shortHash || '未知'}，与当前版本一致。`, 'success');
+        toast('success', text);
+      } else {
+        const text = shortHash ? `已更新到 ${shortHash}` : '已更新到最新版本';
+        button.textContent = text;
+        button.disabled = true;
+        if (reloadButton) reloadButton.hidden = false;
+        setUpdateStatus(panel, `${text}，点击“刷新页面”后生效。`, 'success');
+        toast('success', `${text}，请刷新页面以应用更新。`);
+      }
+    } catch (error) {
+      console.error('[长夜&机械之心插件] 插件更新失败。', error);
+      const message = error?.name === 'AbortError'
+        ? '更新超时，请检查网络后重试。'
+        : (error?.message === '无法识别插件安装目录，请刷新页面后重试。'
+          ? error.message
+          : '无法连接酒馆更新接口，请检查网络或稍后重试。');
+      setUpdateStatus(panel, message, 'error');
+      toast('error', message);
+      button.textContent = '更新插件';
+      button.disabled = false;
+    } finally {
+      delete button.dataset.busy;
+    }
+  }
+
   function normalizeForVector(text) {
     return String(text || '').normalize('NFKC').toLocaleLowerCase();
   }
@@ -803,6 +1008,22 @@ import {
           <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
         <div class="inline-drawer-content">
+          <div class="jy-lmh-section jy-lmh-update">
+            <div class="jy-lmh-update-head">
+              <span class="jy-lmh-label jy-lmh-update-title">插件更新</span>
+              <span class="jy-lmh-version" data-lmh="pluginVersion">当前版本 v${PLUGIN_VERSION_FALLBACK}</span>
+            </div>
+            <div class="jy-lmh-row jy-lmh-update-row">
+              <button class="menu_button" type="button" data-lmh-action="updatePlugin">更新插件</button>
+              <button class="menu_button" type="button" data-lmh-action="reloadPlugin" hidden>刷新页面</button>
+            </div>
+            <p class="jy-lmh-note jy-lmh-update-status" data-lmh="updateStatus" aria-live="polite">从 GitHub 检查并拉取最新版本；更新后刷新页面生效。</p>
+            <p class="jy-lmh-note jy-lmh-update-hint">需使用 Git 地址安装。手动复制或解压的版本无法一键更新，请用仓库地址重新安装或手动覆盖文件。</p>
+            <div class="jy-lmh-update-links">
+              <a class="jy-lmh-update-link" href="${PLUGIN_REPOSITORY_URL}" target="_blank" rel="noopener noreferrer">查看仓库 / 更新日志</a>
+              <button class="jy-lmh-copy-link" type="button" data-lmh-action="copyRepo">复制仓库链接</button>
+            </div>
+          </div>
           <div class="jy-lmh-section">
             <label class="jy-lmh-check"><input type="checkbox" data-lmh="roleplayEnabled"><span>启用角色连续性与玩家控制规则</span></label>
             <label class="jy-lmh-label" for="jy-lmh-rules">角色扮演规则（可编辑；不限制回复字数）</label>
@@ -969,6 +1190,9 @@ import {
     const importedFontEnabled = panel.querySelector('[data-lmh="importedFontEnabled"]');
     const fontFile = panel.querySelector('[data-lmh="fontFile"]');
     const removeFont = panel.querySelector('[data-lmh-action="removeFont"]');
+    const updatePlugin = panel.querySelector('[data-lmh-action="updatePlugin"]');
+    const reloadPlugin = panel.querySelector('[data-lmh-action="reloadPlugin"]');
+    const copyRepo = panel.querySelector('[data-lmh-action="copyRepo"]');
 
     roleplay.checked = !!settings.roleplayEnabled;
     rules.value = String(settings.roleplayRules || '');
@@ -990,6 +1214,10 @@ import {
     removeFont.disabled = true;
     if (!client.importedFont) setFontStatus('当前客户端不支持本地字体存储或自定义字体加载');
     else setFontStatus(settings.importedFontName ? '正在检查此客户端的字体文件…' : '尚未导入字体');
+    updatePlugin.addEventListener('click', () => { void updatePluginFromPanel(panel); });
+    reloadPlugin.addEventListener('click', () => location.reload());
+    copyRepo.addEventListener('click', () => { void copyRepositoryLink(); });
+    void loadPluginVersion(panel);
 
     roleplay.addEventListener('change', () => {
       getSettings().roleplayEnabled = roleplay.checked;
