@@ -591,9 +591,6 @@ html.jy-lmh-custom #nonQRFormItems:not(#_) {
     inset 0 1px 0 rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10) !important;
 }
 
-html.jy-lmh-custom #nonQRFormItems:not(#_)::before {
-  background: linear-gradient(90deg, transparent 0%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .25) 12%, var(--jy-lmh-accent, #657b91) 50%, rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .25) 88%, transparent 100%) !important;
-}
 
 html.jy-lmh-custom #nonQRFormItems:not(#_)::after {
   background:
@@ -909,31 +906,51 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
     padding-bottom: max(0.5em, env(safe-area-inset-bottom, 0px));
   }
 }
-/* ✧6b｜聊天区顶部：与主题同款连续心电图分隔线 + 上边距
+/* ✧8b｜底部发送框上沿：与主题同款连续心电图分隔线
    作者：Gugethub / 长夜何其多
-   波形沿用主题 ✧6 的 64×12 SVG 与扫光节奏；颜色跟随调色板、日间反转和酒馆原配色。
-   伪元素作为 #chat 的首个弹性子项占位，随消息一起滚动，不遮挡左右竖刻度与消息内分隔线。 */
-#chat:not(#_):has(> .mes) {
+   波形沿用主题 ✧6 的 64×12 SVG 与 7 秒扫光节奏；颜色跟随调色板、日间反转和酒馆原配色。
+   心电线画在 #send_form 的顶边伪元素上，仅加高发送栏上内边距，两排输入与按钮布局不变。 */
+#nonQRFormItems:not(#_) {
+  padding-top: 16px !important;
+  border-top-color: transparent !important;
+}
+/* 聊天区底边的 1px 直线会贴在心电图上方，一并隐去，让心电线单独做分隔。 */
+#chat:not(#_) {
+  border-bottom-color: transparent !important;
+}
+/* 酒馆原生在输入框聚焦时给发送栏加 1px 焦点描边，会贴在心电图上方形成直线；由心电线接替。 */
+#send_form:not(#_):has(#send_textarea:focus-visible) {
+  outline: none !important;
+}
+@media (min-width: 769px) {
+  #nonQRFormItems:not(#_) { padding-top: 18px !important; }
+}
+@media (max-width: 380px) {
+  #nonQRFormItems:not(#_) { padding-top: 15px !important; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #nonQRFormItems:not(#_) { padding-top: 15px !important; }
+}
+/* 隐藏主题原来压在顶边的 1px 直高光线，由心电图线接替。 */
+#nonQRFormItems:not(#_)::before {
+  opacity: 0 !important;
+}
+html.jy-lmh-custom #nonQRFormItems:not(#_) {
+  border-top-color: transparent !important;
+}
+#send_form:not(#_)::before {
   --jy-lmh-ecg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 12'%3E%3Cpath fill='none' stroke='white' stroke-width='1.4' d='M0 6h12l3-5 4 10 3-5h9l2-3 3 6 2-3h23'/%3E%3C/svg%3E");
-  /* 手机端顶栏与聊天区起点对齐；桌面/横屏在下方媒体查询里补足顶栏高度。 */
-  padding-top: max(8px, calc(8px + var(--jy-bar-h, 0px) - var(--topBarBlockSize, 0px))) !important;
-}
-@media (min-width: 701px) {
-  #chat:not(#_):has(> .mes) {
-    /* 主题桌面/横屏顶栏由空顶条与按钮栏上下两层组成，线要落在按钮栏下沿之后。 */
-    padding-top: max(8px, calc(8px + var(--jy-bar-h, 0px) + var(--jy-bar-inner, 0px) - var(--topBarBlockSize, 0px))) !important;
-  }
-}
-#chat:not(#_):has(> .mes)::before {
+  --jy-lmh-ecg-line: rgba(215, 224, 232, .72);
+  --jy-lmh-ecg-sweep: rgba(255, 255, 255, .88);
   content: "";
-  display: block;
-  flex: 0 0 auto;
-  align-self: stretch;
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
   height: 12px;
-  margin: 0 clamp(14px, 3.2vw, 34px) 12px;
   background-image:
-    linear-gradient(90deg, transparent, var(--jy-lmh-ecg-sweep, rgba(255, 255, 255, .88)), transparent),
-    linear-gradient(var(--jy-lmh-ecg-line, rgba(215, 224, 232, .72)), var(--jy-lmh-ecg-line, rgba(215, 224, 232, .72)));
+    linear-gradient(90deg, transparent, var(--jy-lmh-ecg-sweep), transparent),
+    linear-gradient(var(--jy-lmh-ecg-line), var(--jy-lmh-ecg-line));
   background-size: 180px 100%, 100% 100%;
   background-position: -45% 0, 0 0;
   background-repeat: no-repeat;
@@ -942,8 +959,9 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
   opacity: .86;
   animation: jy-lmh-ecg-sweep 7s linear infinite;
   pointer-events: none;
+  z-index: 4;
 }
-html.jy-lmh-custom #chat:not(#_):has(> .mes) {
+html.jy-lmh-custom #send_form:not(#_)::before {
   --jy-lmh-ecg-line: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .62);
   --jy-lmh-ecg-sweep: rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .88);
 }
@@ -952,7 +970,7 @@ html.jy-lmh-custom #chat:not(#_):has(> .mes) {
   to   { background-position: 145% 0, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #chat:not(#_):has(> .mes)::before {
+  #send_form:not(#_)::before {
     animation: none;
     background-position: 0 0, 0 0;
   }
