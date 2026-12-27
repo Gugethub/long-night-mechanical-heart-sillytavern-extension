@@ -1,6 +1,6 @@
 # 长夜&机械之心插件
 
-SillyTavern 扩展测试版（v1.2.0-beta.10）
+SillyTavern 扩展测试版（v1.2.0-beta.11）
 
 Git 安装地址：
 https://github.com/Gugethub/long-night-mechanical-heart-sillytavern-extension.git

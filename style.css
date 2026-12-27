@@ -963,7 +963,7 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
   }
 }
 #send_form:not(#_)::before {
-  --jy-lmh-ecg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 12'%3E%3Cpath fill='none' stroke='white' stroke-width='1.4' d='M0 6h12l3-5 4 10 3-5h9l2-3 3 6 2-3h23'/%3E%3C/svg%3E");
+  --jy-lmh-ecg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 12'%3E%3Cpath fill='none' stroke='white' stroke-width='1.4' d='M0 6h12l3-5 4 10 3-5h9l2-3 3 6 2-3h26'/%3E%3C/svg%3E");
   --jy-lmh-ecg-line: rgba(215, 224, 232, .72);
   --jy-lmh-ecg-sweep: rgba(255, 255, 255, .88);
   content: "";
@@ -978,8 +978,8 @@ body:not(.no-tokenCount) #chat .mes:not(#_) .ch_name:not(#_) .tokenCounterDispla
   background-size: 180px 100%, 100% 100%;
   background-position: -45% 0, 0 0;
   background-repeat: no-repeat;
-  -webkit-mask: var(--jy-lmh-ecg) left center / 58px 10px repeat-x;
-          mask: var(--jy-lmh-ecg) left center / 58px 10px repeat-x;
+  -webkit-mask: var(--jy-lmh-ecg) left center / 53.3333px 10px repeat-x;
+          mask: var(--jy-lmh-ecg) left center / 53.3333px 10px repeat-x;
   opacity: .86;
   animation: jy-lmh-ecg-sweep 7s linear infinite;
   pointer-events: none;
