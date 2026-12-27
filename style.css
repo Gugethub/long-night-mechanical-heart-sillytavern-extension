@@ -1095,3 +1095,36 @@ html.jy-lmh-custom #send_form:not(#_)::before {
     background-position: 0 0, 0 0;
   }
 }
+/* ═══════════════ ✧13｜输入框占位文字垂直居中 & 消息操作圆钮顶部完整显示 ═══════════════
+   作者：Gugethub / 长夜何其多
+   1) 酒馆原生 #send_textarea 的 clip-path 会裁掉顶部 5px（--progWidthClip），
+      而主题输入框高度在手机/桌面/窄屏/横屏分别是 clamp(...)/38/34/31px，
+      占位行高 20/20/19/20px；原 padding 会让空输入占位贴近可见上沿。
+      这里只在 :placeholder-shown 时按当前 --jy8-input-h 重算上下内边距，
+      让占位文字在“被裁掉 5px 后”的可见区域内垂直居中；开始输入后恢复主题原
+      padding，多行文字仍从顶部正常排版，原有输入框高度与滚动行为不变。
+   2) 酒馆原生 .mes_block 的 overflow-y: clip 会裁掉 27px 圆钮超出 23/24px
+      名字行的顶部约 2px 以及顶部光晕。这里只放开纵向溢出（横向仍 clip），
+      不改按钮位置、不压正文，圆钮与顶部阴影完整显示。
+*/
+#nonQRFormItems:not(#_) #send_textarea:not(#_):placeholder-shown {
+  --jy-lmh-ph-clip: 5px;
+  --jy-lmh-ph-lh: 20px;
+  --jy-lmh-ph-pad: calc(var(--jy-lmh-ph-clip) + (var(--jy8-input-h, 40px) - var(--jy-lmh-ph-clip) - var(--jy-lmh-ph-lh)) / 2 - 1px);
+  padding-top: var(--jy-lmh-ph-pad) !important;
+  padding-bottom: calc(var(--jy-lmh-ph-pad) - var(--jy-lmh-ph-clip)) !important;
+}
+@media (max-width: 380px) {
+  #nonQRFormItems:not(#_) #send_textarea:not(#_):placeholder-shown {
+    --jy-lmh-ph-lh: 19px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #nonQRFormItems:not(#_) #send_textarea:not(#_):placeholder-shown {
+    --jy-lmh-ph-lh: 20px;
+  }
+}
+#chat:not(#_) .mes:not(#_) .mes_block:not(#_) {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
