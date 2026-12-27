@@ -525,18 +525,16 @@ html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mesAvatarWrapper:not(#_) .mes_tim
   }
 }
 
-/* 操作按钮：圆钮底色、描边与图标全部换成调色板 */
+/* 操作按钮：只保留细线空心圆与轻描边，不填底色、不加重投影 */
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button:not(#_),
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_),
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_) {
-  color: var(--jy-lmh-page-text, #202124) !important;
-  background: var(--jy-lmh-surface, #ffffff) !important;
-  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .50) !important;
-  box-shadow: 0 0 6px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .12) !important;
-}
-
-html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_) {
-  color: var(--jy-lmh-page-text, #202124) !important;
+  color: rgba(var(--jy-lmh-page-text-rgb, 32, 33, 36), .58) !important;
+  background: transparent !important;
+  border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .42) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  opacity: 1 !important;
 }
 
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_button:not(#_):hover,
@@ -547,10 +545,10 @@ html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:n
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .mes_edit:not(#_):active,
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_):hover,
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_buttons:not(#_) > .extraMesButtonsHint:not(#_):focus-visible {
-  color: var(--jy-lmh-accent-text, #657b91) !important;
-  background: var(--jy-lmh-accent-tint, #eceff2) !important;
+  color: var(--jy-lmh-accent, #657b91) !important;
+  background: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .10) !important;
   border-color: var(--jy-lmh-accent, #657b91) !important;
-  box-shadow: 0 0 8px rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .24) !important;
+  box-shadow: none !important;
   outline: none !important;
 }
 
@@ -634,6 +632,17 @@ html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_right:not(#_) {
   background: var(--jy-lmh-surface, #ffffff) !important;
   border-color: rgba(var(--jy-lmh-accent-rgb, 101, 123, 145), .50) !important;
   box-shadow: 0 2px 7px rgba(var(--jy-lmh-shadow-rgb, 0, 0, 0), .25) !important;
+}
+
+/* 左翻页箭头收进卡片左缘，避开消息底部左侧的“总结”文字与工具行 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_left:not(#_) {
+  left: 2px !important;
+}
+
+/* 正文之后的扩展工具行（如“总结”）与正文左缘对齐，给左下翻页箭头留出空间 */
+html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .mes_block:not(#_) > .mes_text:not(#_) ~ :not(.mes_media_wrapper):not(.mes_file_wrapper) {
+  padding-left: clamp(14px, 4vw, 30px) !important;
+  box-sizing: border-box !important;
 }
 
 html.jy-lmh-custom #chat:not(#_) .mes:not(#_) .swipe_left:not(#_):hover,
