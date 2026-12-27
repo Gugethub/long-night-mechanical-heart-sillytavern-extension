@@ -67,7 +67,7 @@ import {
   const FONT_RECORD_KEY = 'chat-font';
   const FONT_FACE_NAME = 'JYLongNightImportedFont';
   const MAX_FONT_BYTES = 12 * 1024 * 1024;
-  const PLUGIN_VERSION_FALLBACK = '1.2.0-beta.11';
+  const PLUGIN_VERSION_FALLBACK = '1.2.0-beta.12';
   const PLUGIN_REPOSITORY_URL = 'https://github.com/Gugethub/long-night-mechanical-heart-sillytavern-extension';
   const FONT_FORMATS = {
     woff2: { mime: 'font/woff2', format: 'woff2' },
